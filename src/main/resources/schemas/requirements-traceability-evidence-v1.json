@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qvlx.com/schemas/requirements-traceability-evidence-v1.json",
+  "title": "QVLx Requirements Traceability Evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "reportType",
+    "generatedAtUtc",
+    "scanScope",
+    "framework",
+    "configuration",
+    "summary",
+    "artifacts",
+    "requirementMatrix",
+    "removedArtifacts"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "reportType": {
+      "const": "requirements-traceability-evidence"
+    },
+    "generatedAtUtc": {
+      "type": "string"
+    },
+    "scanScope": {
+      "type": "string"
+    },
+    "framework": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "configuration": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifactCount",
+        "issueCount",
+        "requirementCount",
+        "removedArtifactCount"
+      ],
+      "properties": {
+        "artifactCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "issueCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requirementCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removedArtifactCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    },
+    "requirementMatrix": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/matrixRow"
+      }
+    },
+    "removedArtifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/removedArtifact"
+      }
+    }
+  },
+  "$defs": {
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stableId",
+        "displayName",
+        "elementType",
+        "parentClassName",
+        "hasAnnotation",
+        "requirementIds",
+        "externalLinks",
+        "requirementLinks",
+        "classification",
+        "rationale",
+        "traceabilityState",
+        "issues",
+        "reverseTraceCount",
+        "baselineState"
+      ],
+      "properties": {
+        "stableId": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "elementType": {
+          "type": "string"
+        },
+        "parentClassName": {
+          "type": ["string", "null"]
+        },
+        "hasAnnotation": {
+          "type": "boolean"
+        },
+        "requirementIds": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "externalLinks": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "requirementLinks": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/stringArray"
+          }
+        },
+        "classification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "description", "state"],
+          "properties": {
+            "value": {
+              "type": ["string", "null"]
+            },
+            "description": {
+              "type": "string"
+            },
+            "state": {
+              "enum": ["MISSING", "VALID", "INVALID"]
+            }
+          }
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "traceabilityState": {
+          "type": "string"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "message", "priority"],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "priority": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "reverseTraceCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "baselineState": {
+          "enum": ["NOT_CAPTURED", "CURRENT", "NEW", "CHANGED"]
+        }
+      }
+    },
+    "matrixRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirementId",
+        "implementationIds",
+        "classifications",
+        "invalidClassifications",
+        "externalLinks",
+        "state",
+        "externallyLinked",
+        "classificationConflict"
+      ],
+      "properties": {
+        "requirementId": {
+          "type": "string"
+        },
+        "implementationIds": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "classifications": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "invalidClassifications": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "externalLinks": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "state": {
+          "type": "string"
+        },
+        "externallyLinked": {
+          "type": "boolean"
+        },
+        "classificationConflict": {
+          "type": "boolean"
+        }
+      }
+    },
+    "removedArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stableId", "fingerprint", "baselineState"],
+      "properties": {
+        "stableId": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "baselineState": {
+          "const": "REMOVED"
+        }
+      }
+    },
+    "stringArray": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

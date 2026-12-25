@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: Build verified release
+        shell: pwsh
+        run: >-
+          .\gradlew.bat clean
+          :annotations:build
+          :trace-evidence-verifier:distZip
+          buildPlugin
+          packageVerificationEvidence
+      - name: Publish GitHub prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: true
+          generate_release_notes: true
+          files: |
+            build/distributions/*.zip
+            annotations/build/libs/*.jar
+            trace-evidence-verifier/build/distributions/*.zip
+            build/release-evidence/*.zip

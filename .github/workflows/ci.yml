@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: Verify plugin and annotation API
+        shell: pwsh
+        run: >-
+          .\gradlew.bat clean
+          :annotations:test
+          :trace-evidence-verifier:test
+          :trace-evidence-verifier:jacocoTestReport
+          test
+          jacocoTestReport
+          verifyPlugin
+          :annotations:build
+          :trace-evidence-verifier:distZip
+          buildPlugin
+          generateEvidenceManifest
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: requirements-traceability
+          path: |
+            build/distributions/*.zip
+            annotations/build/libs/*.jar
+            trace-evidence-verifier/build/distributions/*.zip
+          if-no-files-found: warn
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: requirements-traceability-verification-evidence
+          path: |
+            build/test-results/**/*.xml
+            annotations/build/test-results/**/*.xml
+            trace-evidence-verifier/build/test-results/**/*.xml
+            build/reports/jacoco/**/*
+            trace-evidence-verifier/build/reports/jacoco/**/*
+            build/reports/pluginVerifier/**/*
+            build/evidence/**/*
+          if-no-files-found: warn
