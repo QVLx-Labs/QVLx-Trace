@@ -230,6 +230,12 @@ On Windows PowerShell, quote property values containing backslashes:
 
 The verifier accepts the versioned JSON contract only, validates report and matrix consistency, and compares artifact content and issue references with the optional baseline. It prints a deterministic text summary. Exit code 0 means valid evidence with no current policy gaps; exit code 1 means valid evidence with policy gaps; exit code 2 means a usage, JSON parse, type, schema, or structural-format failure.
 
+After a successful or policy-gap verification, external report requirements can
+navigate to local source when the current project is the matching repository.
+The CI Evidence panel supports repository-relative `RustMarker` locations and
+opens the requirement links supplied by the report; it does not query a remote
+repository.
+
 When the tool window sees a Java source, module-root, or scan-policy change, it marks the current analysis stale, debounces rapid events, and refreshes in smart mode. Manual **Refresh**, scope changes, and settings apply remain immediate review controls. Exports and baselines are unavailable while analysis is stale or refreshing, preventing publication of mismatched results.
 
 Inspection quick fixes can insert a requirement-ID placeholder, add or canonicalize the active framework classification, migrate legacy `level` to `classification`, add a Jira URL or issue-key placeholder when appropriate, and insert an implementation-rationale placeholder. Review placeholder values before publishing evidence.

@@ -3,6 +3,7 @@ package com.qvlx.requirements
 import com.qvlx.traceevidence.TraceEvidenceDiff
 import com.qvlx.traceevidence.TraceEvidenceExitCode
 import com.qvlx.traceevidence.TraceEvidenceIssueReference
+import com.qvlx.traceevidence.TraceEvidenceMatrixRow
 import com.qvlx.traceevidence.TraceEvidenceVerificationResult
 import com.qvlx.traceevidence.TraceEvidenceVerifier
 import java.nio.file.InvalidPathException
@@ -81,6 +82,25 @@ object CiEvidenceLogic {
             appendLine("- requirements: ${report.summary.requirementCount}")
             appendLine("- issues: ${report.summary.issueCount}")
             appendLine("- removed artifacts: ${report.summary.removedArtifactCount}")
+
+            appendLine()
+            append(renderRequirementMatrix(report.requirementMatrix))
+        }
+    }.trimEnd()
+
+    fun renderRequirementMatrix(rows: List<TraceEvidenceMatrixRow>): String = buildString {
+        appendLine("Requirement matrix (${rows.size})")
+        rows.sortedWith(compareBy<TraceEvidenceMatrixRow>(
+            { it.requirementId },
+            { it.implementationIds.joinToString("\u0000") }
+        )).forEach { row ->
+            val links = row.externalLinks.map(::singleLine).sorted().ifEmpty { listOf("None") }
+            val implementations = row.implementationIds.map(::singleLine).sorted().ifEmpty { listOf("None") }
+            appendLine(
+                "- ${singleLine(row.requirementId)} | " +
+                    "external links: ${links.joinToString(", ")} | " +
+                    "implementation IDs: ${implementations.joinToString(", ")}"
+            )
         }
     }.trimEnd()
 

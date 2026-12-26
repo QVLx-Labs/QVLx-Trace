@@ -1,20 +1,28 @@
 package com.qvlx.requirements
 
 import com.intellij.openapi.Disposable
+import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptor
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.util.ui.JBUI
+import com.qvlx.traceevidence.TraceEvidenceArtifact
+import com.qvlx.traceevidence.TraceEvidenceExitCode
 import com.qvlx.traceevidence.TraceEvidenceVerificationResult
 import java.awt.BorderLayout
+import java.awt.Component
 import java.awt.FlowLayout
 import java.awt.Font
 import java.awt.GridBagConstraints
@@ -22,14 +30,18 @@ import java.awt.GridBagLayout
 import java.awt.Insets
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
+import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicLong
 import javax.swing.BorderFactory
+import javax.swing.DefaultListCellRenderer
 import javax.swing.JButton
+import javax.swing.JComboBox
 import javax.swing.JComponent
 import javax.swing.JLabel
+import javax.swing.JList
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.JTextArea
@@ -49,6 +61,9 @@ class CiEvidencePanel(
     private val exportButton = JButton("Export project evidence…")
     private val copyCommandButton = JButton("Copy Gradle command")
     private val openWorkflowButton = JButton("Open .github/workflows/ci.yml")
+    private val artifactComboBox = JComboBox<TraceEvidenceArtifact>()
+    private val openSourceButton = JButton("Open selected source")
+    private val openRequirementLinkButton = JButton("Open requirement link")
     private val statusLabel = JLabel("Ready")
     private val outputArea = JTextArea().apply {
         isEditable = false
@@ -63,6 +78,7 @@ class CiEvidencePanel(
     private var projectScanInProgress = true
     private var verificationInProgress = false
     private var verificationFuture: Future<*>? = null
+    private var verifiedResult: TraceEvidenceVerificationResult? = null
 
     val component: JComponent
         get() = root
@@ -77,6 +93,9 @@ class CiEvidencePanel(
 
     fun setProjectScanInProgress(inProgress: Boolean) {
         projectScanInProgress = inProgress
+        if (inProgress) {
+            clearArtifactNavigation()
+        }
         refreshEnabledState()
     }
 
@@ -117,10 +136,47 @@ class CiEvidencePanel(
         panel.add(actions, constraints)
 
         constraints.gridy = 4
+        constraints.gridwidth = 4
+        panel.add(createArtifactNavigationPanel(), constraints)
+
+        constraints.gridy = 5
         statusLabel.horizontalAlignment = SwingConstants.LEFT
         panel.add(statusLabel, constraints)
         panel.border = BorderFactory.createEmptyBorder(0, 0, 6, 0)
         return panel
+    }
+
+    private fun createArtifactNavigationPanel(): JPanel {
+        artifactComboBox.accessibleContext.accessibleName = "Verified report artifact"
+        artifactComboBox.renderer = object : DefaultListCellRenderer() {
+            override fun getListCellRendererComponent(
+                list: JList<*>?,
+                value: Any?,
+                index: Int,
+                isSelected: Boolean,
+                cellHasFocus: Boolean
+            ): Component {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus)
+                if (value is TraceEvidenceArtifact) {
+                    val displayName = value.displayName.ifBlank { value.stableId }
+                    text = buildString {
+                        append(displayName)
+                        if (value.requirementIds.isNotEmpty()) {
+                            append(" — ")
+                            append(value.requirementIds.joinToString(", "))
+                        }
+                    }
+                    toolTipText = value.stableId
+                }
+                return this
+            }
+        }
+        return JPanel(FlowLayout(FlowLayout.LEFT, 6, 0)).apply {
+            add(JLabel("Verified artifact"))
+            add(artifactComboBox)
+            add(openSourceButton)
+            add(openRequirementLinkButton)
+        }
     }
 
     private fun addRow(
@@ -162,6 +218,27 @@ class CiEvidencePanel(
         exportButton.addActionListener { exportProjectEvidence() }
         copyCommandButton.addActionListener { copyGradleCommand() }
         openWorkflowButton.addActionListener { openWorkflow() }
+        openSourceButton.addActionListener { openSelectedSource() }
+        openRequirementLinkButton.addActionListener { openSelectedRequirementLink() }
+        artifactComboBox.addActionListener { refreshEnabledState() }
+        installReportPathChangeListener(currentPathField)
+        installReportPathChangeListener(baselinePathField)
+    }
+
+    private fun installReportPathChangeListener(field: JTextField) {
+        field.document.addDocumentListener(object : javax.swing.event.DocumentListener {
+            override fun insertUpdate(event: javax.swing.event.DocumentEvent) = clearStaleReport()
+            override fun removeUpdate(event: javax.swing.event.DocumentEvent) = clearStaleReport()
+            override fun changedUpdate(event: javax.swing.event.DocumentEvent) = clearStaleReport()
+
+            private fun clearStaleReport() {
+                if (verifiedResult != null || artifactComboBox.itemCount > 0) {
+                    clearArtifactNavigation()
+                    statusLabel.text = "Report selection changed — verify again"
+                    refreshEnabledState()
+                }
+            }
+        })
     }
 
     private fun chooseJson(title: String, destination: JTextField) {
@@ -174,6 +251,8 @@ class CiEvidencePanel(
         if (selected != null) {
             destination.text = selected.path
             statusLabel.text = "Ready"
+            clearArtifactNavigation()
+            refreshEnabledState()
         }
     }
 
@@ -199,6 +278,7 @@ class CiEvidencePanel(
         }
 
         val runId = generation.incrementAndGet()
+        clearArtifactNavigation()
         verificationInProgress = true
         statusLabel.text = "Verifying locally…"
         outputArea.text = "Running TraceEvidenceVerifier on a background worker…"
@@ -238,7 +318,146 @@ class CiEvidencePanel(
             .joinToString("  •  ")
         outputArea.text = CiEvidenceLogic.present(result)
         outputArea.caretPosition = 0
+        val report = result.report
+        if (
+            !projectScanInProgress &&
+            report != null &&
+            result.exitCode in setOf(TraceEvidenceExitCode.SUCCESS, TraceEvidenceExitCode.POLICY_GAPS)
+        ) {
+            verifiedResult = result
+            report.artifacts.sortedBy { it.stableId }.forEach(artifactComboBox::addItem)
+            if (artifactComboBox.itemCount > 0) {
+                artifactComboBox.selectedIndex = 0
+            }
+        } else {
+            clearArtifactNavigation()
+        }
         refreshEnabledState()
+    }
+
+    private fun openSelectedSource() {
+        if (disposed || projectScanInProgress || verificationInProgress) return
+        val artifact = selectedArtifact() ?: return
+        val location = when (val parsed = CiEvidenceNavigation.parseStableId(artifact.stableId)) {
+            is ArtifactStableId.RustMarker -> parsed
+            is ArtifactStableId.Unsupported -> return showNavigationWarning(parsed.message)
+            is ArtifactStableId.Malformed -> return showNavigationWarning(parsed.message)
+        }
+        if (reportIsFromDifferentRepository()) {
+            return showNavigationWarning(
+                "This report is from another repository. Open the matching project before opening source."
+            )
+        }
+
+        val root = projectVirtualRoot()
+            ?: return showNavigationWarning("The current project root is unavailable.")
+        val file = root.findFileByRelativePath(location.relativePath)
+            ?: return showNavigationWarning(
+                "Source file '${location.relativePath}' is missing beneath the current project root. " +
+                    "The selected report may belong to another repository."
+            )
+        if (!file.isValid || file.isDirectory || !VfsUtilCore.isAncestor(root, file, true)) {
+            return showNavigationWarning(
+                "Resolved source location '${location.relativePath}' is not a file beneath this project root."
+            )
+        }
+        val containedPath = try {
+            val rootPath = root.toNioPath()
+            val expectedPath = CiEvidenceNavigation.resolveContainedPath(rootPath, location.relativePath)
+            val filePath = file.toNioPath()
+            if (expectedPath == null || !Files.isSameFile(expectedPath, filePath)) {
+                null
+            } else {
+                val rootRealPath = rootPath.toRealPath()
+                filePath.toRealPath().takeIf { it.startsWith(rootRealPath) }
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (containedPath == null) {
+            return showNavigationWarning("Source location was rejected because it escapes the project root.")
+        }
+
+        val document = FileDocumentManager.getInstance().getDocument(file)
+            ?: return showNavigationWarning("Source file '${location.relativePath}' cannot be opened as text.")
+        if (!CiEvidenceNavigation.isSourceLineInRange(location.line, document.lineCount)) {
+            return showNavigationWarning(
+                "Source line ${location.line} is out of range for '${location.relativePath}' " +
+                    "(${document.lineCount} lines)."
+            )
+        }
+
+        val editor = FileEditorManager.getInstance(project).openTextEditor(
+            OpenFileDescriptor(project, file, location.line - 1, 0),
+            true
+        )
+        if (editor == null) {
+            showNavigationWarning("Source file '${location.relativePath}' could not be opened.")
+        } else {
+            statusLabel.text = "Opened ${location.relativePath}:${location.line}"
+        }
+    }
+
+    private fun openSelectedRequirementLink() {
+        if (disposed || projectScanInProgress || verificationInProgress) return
+        val links = CiEvidenceNavigation.safeExternalLinks(
+            selectedArtifact()?.externalLinks.orEmpty()
+        )
+        when {
+            links.isEmpty() -> showNavigationWarning(
+                "The selected artifact has no safe HTTP(S) external requirement link."
+            )
+            links.size == 1 -> BrowserUtil.browse(links.single())
+            else -> JBPopupFactory.getInstance()
+                .createPopupChooserBuilder(links)
+                .setTitle("Select Requirement Link")
+                .setItemChosenCallback(BrowserUtil::browse)
+                .createPopup()
+                .showUnderneathOf(openRequirementLinkButton)
+        }
+    }
+
+    private fun selectedArtifact(): TraceEvidenceArtifact? =
+        artifactComboBox.selectedItem as? TraceEvidenceArtifact
+
+    private fun reportIsFromDifferentRepository(): Boolean {
+        val result = verifiedResult ?: return true
+        val reportPath = try {
+            Path.of(result.currentPath).toAbsolutePath().normalize()
+        } catch (_: Exception) {
+            return true
+        }
+        val projectPath = try {
+            Path.of(project.basePath ?: return true).toAbsolutePath().normalize()
+        } catch (_: Exception) {
+            return true
+        }
+        val projectRepository = findRepositoryRoot(projectPath)
+        val reportRepository = findRepositoryRoot(reportPath.parent ?: reportPath)
+        if (projectRepository == null || reportRepository == null) {
+            return false
+        }
+        return try {
+            !Files.isSameFile(projectRepository, reportRepository)
+        } catch (_: Exception) {
+            projectRepository != reportRepository
+        }
+    }
+
+    private fun findRepositoryRoot(start: Path): Path? {
+        var candidate: Path? = start
+        while (candidate != null) {
+            if (Files.exists(candidate.resolve(".git"))) {
+                return candidate
+            }
+            candidate = candidate.parent
+        }
+        return null
+    }
+
+    private fun showNavigationWarning(message: String) {
+        statusLabel.text = message
+        Messages.showWarningDialog(project, message, "Report Navigation")
     }
 
     private fun copyGradleCommand() {
@@ -332,9 +551,16 @@ class CiEvidencePanel(
         current: String,
         baseline: String?
     ) {
+        clearArtifactNavigation()
         val result = CiEvidenceLogic.failureResult(current, baseline, message)
         statusLabel.text = "Format error  •  Exit code: ${result.exitCode.code}"
         outputArea.text = CiEvidenceLogic.present(result)
+    }
+
+    private fun clearArtifactNavigation() {
+        verifiedResult = null
+        artifactComboBox.removeAllItems()
+        artifactComboBox.selectedIndex = -1
     }
 
     private fun refreshEnabledState() {
@@ -349,6 +575,11 @@ class CiEvidencePanel(
         exportButton.isEnabled = !busy
         copyCommandButton.isEnabled = !verificationInProgress
         openWorkflowButton.isEnabled = !verificationInProgress
+        val artifact = selectedArtifact()
+        artifactComboBox.isEnabled = !busy && artifactComboBox.itemCount > 0
+        openSourceButton.isEnabled = !busy && artifact != null
+        openRequirementLinkButton.isEnabled = !busy &&
+            CiEvidenceNavigation.safeExternalLinks(artifact?.externalLinks.orEmpty()).isNotEmpty()
     }
 
     override fun dispose() {
@@ -363,7 +594,11 @@ class CiEvidencePanel(
             verifyButton,
             exportButton,
             copyCommandButton,
-            openWorkflowButton
+            openWorkflowButton,
+            openSourceButton,
+            openRequirementLinkButton
         ).forEach { it.isEnabled = false }
+        artifactComboBox.isEnabled = false
+        clearArtifactNavigation()
     }
 }
