@@ -35,7 +35,7 @@ import javax.swing.table.DefaultTableCellRenderer
 import javax.swing.table.DefaultTableModel
 
 /**
- * Advanced Requirements Traceability tool window with coverage metrics,
+ * QVLx Trace tool window with coverage metrics,
  * search/filter capabilities, and bidirectional navigation
  */
 class RequirementsToolWindowContent(private val project: Project) : Disposable {
@@ -563,13 +563,13 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
         if (!ensureAnalysisIsCurrent("export")) return
         val extension = if (json) "json" else "csv"
         val descriptor = com.intellij.openapi.fileChooser.FileSaverDescriptor(
-            "Export Requirements Traceability",
+            "Export QVLx Trace report",
             "Save the filtered traceability report",
             extension
         )
         val destination = com.intellij.openapi.fileChooser.FileChooserFactory.getInstance()
             .createSaveFileDialog(descriptor, project)
-            .save(null as com.intellij.openapi.vfs.VirtualFile?, "requirements-traceability.$extension") ?: return
+            .save(null as com.intellij.openapi.vfs.VirtualFile?, "qvlx-trace.$extension") ?: return
         val settings = RequirementsComplianceSettings.getInstance(project)
         val profile = settings.profile()
         val generatedAt = java.time.Instant.now().toString()

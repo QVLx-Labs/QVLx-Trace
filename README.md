@@ -1,4 +1,4 @@
-# QVLx Labs Requirements Traceability
+# QVLx Trace
 
 **An open-source engineering review platform from QVLx Labs, operated by QVLX LLC.**
 
@@ -27,7 +27,7 @@ This IntelliJ IDEA plugin links source elements to requirement identifiers and J
 
 ## Configure a project
 
-Open **Settings | Tools | Requirements Compliance** (on macOS, **Preferences | Tools | Requirements Compliance**):
+Open **Settings | Tools | QVLx Trace** (on macOS, **Preferences | Tools | QVLx Trace**):
 
 1. Select the framework used by the approved project basis. The default profile is RTCA DO-178C.
 2. For Jira, optionally set an HTTPS base URL such as `https://company.atlassian.net`. Jira issue keys in `value` then create `/browse/KEY-123` links automatically. Without a base URL, provide `jiraUrls` explicitly.
@@ -43,7 +43,7 @@ Add the annotation API to the Java project being analyzed:
 
 ```kotlin
 dependencies {
-    implementation("com.qvlx:requirements-traceability-annotations:0.1.0-alpha.1")
+    implementation("com.qvlx:qvlx-trace-annotations:0.1.0-alpha.1")
 }
 ```
 
@@ -52,7 +52,7 @@ For Maven:
 ```xml
 <dependency>
   <groupId>com.qvlx</groupId>
-  <artifactId>requirements-traceability-annotations</artifactId>
+  <artifactId>qvlx-trace-annotations</artifactId>
   <version>0.1.0-alpha.1</version>
 </dependency>
 ```
@@ -158,8 +158,8 @@ When you annotate code with `@Requirements`, a green checkmark icon appears in t
 - **Hover**: View requirement details in tooltip
 - **Click**: Open Jira URL(s) in browser (shows popup if multiple URLs)
 
-### 2. Requirements Traceability Tool Window
-Open via **View > Tool Windows > Requirements Traceability** (or bottom toolbar icon)
+### 2. QVLx Trace Tool Window
+Open via **View > Tool Windows > QVLx Trace** (or bottom toolbar icon)
 - Shows a live readiness ring, framework context, and evidence counters
 - Scans all in-scope code elements so missing annotations are visible alongside existing traces
 - Supports instant search, coverage/classification filters, attention-only triage, and optional private/test/field scope

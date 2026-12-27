@@ -34,6 +34,7 @@ object TraceEvidenceJsonReader {
 
     fun read(path: Path): TraceEvidenceReport {
         val root = try {
+            rejectDuplicateObjectFields(path)
             Files.newBufferedReader(path).use { reader ->
                 val jsonReader = JsonReader(reader)
                 jsonReader.setStrictness(Strictness.STRICT)
@@ -73,6 +74,49 @@ object TraceEvidenceJsonReader {
             removedArtifacts = array(report, "removedArtifacts", "$").mapIndexed(::parseRemovedArtifact),
             artifactScope = parseArtifactScope(report)
         )
+    }
+
+    private fun rejectDuplicateObjectFields(path: Path) {
+        Files.newBufferedReader(path).use { reader ->
+            val jsonReader = JsonReader(reader)
+            jsonReader.setStrictness(Strictness.STRICT)
+            scanUniqueValue(jsonReader, "$")
+            if (jsonReader.peek() != JsonToken.END_DOCUMENT) {
+                fail("$: trailing JSON content")
+            }
+        }
+    }
+
+    private fun scanUniqueValue(reader: JsonReader, path: String) {
+        when (reader.peek()) {
+            JsonToken.BEGIN_OBJECT -> {
+                val fields = mutableSetOf<String>()
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    val field = reader.nextName()
+                    if (!fields.add(field)) {
+                        fail("$path: duplicate object field '$field'")
+                    }
+                    scanUniqueValue(reader, "$path.$field")
+                }
+                reader.endObject()
+            }
+            JsonToken.BEGIN_ARRAY -> {
+                reader.beginArray()
+                var index = 0
+                while (reader.hasNext()) {
+                    scanUniqueValue(reader, "$path[$index]")
+                    index++
+                }
+                reader.endArray()
+            }
+            JsonToken.STRING -> reader.nextString()
+            JsonToken.NUMBER -> reader.nextString()
+            JsonToken.BOOLEAN -> reader.nextBoolean()
+            JsonToken.NULL -> reader.nextNull()
+            JsonToken.END_DOCUMENT -> fail("$path: empty JSON document")
+            else -> fail("$path: malformed JSON value")
+        }
     }
 
     private fun parseFramework(element: JsonElement?): TraceEvidenceFramework {

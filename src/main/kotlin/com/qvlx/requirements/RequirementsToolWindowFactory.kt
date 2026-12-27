@@ -7,7 +7,7 @@ import com.intellij.openapi.util.Key
 import com.intellij.ui.content.ContentFactory
 
 /**
- * Factory for creating the Requirements Traceability tool window
+ * Factory for creating the QVLx Trace tool window
  */
 class RequirementsToolWindowFactory : ToolWindowFactory {
 

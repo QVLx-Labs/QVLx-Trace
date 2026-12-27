@@ -32,7 +32,7 @@ class RequirementsComplianceConfigurable(private val project: Project) : Configu
         }
     }
 
-    override fun getDisplayName(): String = "Requirements Compliance"
+    override fun getDisplayName(): String = "QVLx Trace"
 
     override fun createComponent(): JComponent {
         panel = FormBuilder.createFormBuilder()
@@ -124,4 +124,3 @@ class RequirementsComplianceConfigurable(private val project: Project) : Configu
         customLabels.text = pendingCustomLabels[selected.id].orEmpty()
     }
 }
-

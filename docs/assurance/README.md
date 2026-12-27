@@ -1,4 +1,4 @@
-# QVLx Requirements Traceability Assurance Documentation
+# QVLx Trace Assurance Documentation
 
 | Field | Value |
 |---|---|
@@ -11,7 +11,7 @@
 ## Purpose
 
 This directory provides a reviewable planning and evidence package for the
-QVLx Requirements Traceability IntelliJ plugin as a **development tool**.
+QVLx Trace IntelliJ plugin as a **development tool**.
 It organizes product-grounded requirements and templates for a project that
 may need to evaluate the tool. It is not a certification package, an approval,
 or completed project-specific evidence.
@@ -87,4 +87,3 @@ repository.
 - Contribution controls: [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md)
 
 Back to [project README](../../README.md).
-

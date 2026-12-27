@@ -36,7 +36,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: requirements-traceability
+          name: qvlx-trace
           path: |
             build/distributions/*.zip
             annotations/build/libs/*.jar
@@ -46,7 +46,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: requirements-traceability-verification-evidence
+          name: qvlx-trace-verification-evidence
           path: |
             build/test-results/**/*.xml
             annotations/build/test-results/**/*.xml

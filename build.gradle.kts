@@ -250,7 +250,7 @@ val generateEvidenceManifest by tasks.registering {
             buildString {
                 appendLine("{")
                 appendLine("  \"schemaVersion\": 1,")
-                appendLine("  \"manifestType\": \"requirements-traceability-ci-evidence\",")
+                appendLine("  \"manifestType\": \"qvlx-trace-ci-evidence\",")
                 appendLine("  \"generatedAtUtc\": ${json(Instant.now().toString())},")
                 appendLine("  \"provenance\": {")
                 appendLine("    \"repository\": ${json(sourceRepository.get())},")
@@ -299,7 +299,7 @@ val packageVerificationEvidence by tasks.registering(Zip::class) {
         ":trace-evidence-verifier:distZip",
         generateEvidenceManifest
     )
-    archiveFileName.set("requirements-traceability-verification-evidence-${project.version}.zip")
+    archiveFileName.set("qvlx-trace-verification-evidence-${project.version}.zip")
     destinationDirectory.set(layout.buildDirectory.dir("release-evidence"))
     from("build/test-results") {
         into("test-results/root")

@@ -7,7 +7,7 @@ import com.intellij.psi.PsiElement
 import java.awt.event.MouseEvent
 
 /**
- * Navigation handler that opens the Requirements Traceability tool window
+ * Navigation handler that opens the QVLx Trace tool window
  * and navigates to the entry for the clicked element
  */
 class RequirementsTableNavigationHandler(
@@ -16,9 +16,9 @@ class RequirementsTableNavigationHandler(
 ) : GutterIconNavigationHandler<PsiElement> {
 
     override fun navigate(e: MouseEvent?, elt: PsiElement?) {
-        // Open the Requirements Traceability tool window
+        // Open the QVLx Trace tool window
         val toolWindowManager = ToolWindowManager.getInstance(project)
-        val toolWindow = toolWindowManager.getToolWindow("Requirements Traceability")
+        val toolWindow = toolWindowManager.getToolWindow("QVLx Trace")
 
         if (toolWindow != null) {
             // Activate the tool window (bring it to front and focus)
