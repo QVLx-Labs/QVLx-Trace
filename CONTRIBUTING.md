@@ -14,6 +14,10 @@
 4. Keep code-level and exported terminology advisory: this plugin supports review and does not certify compliance.
 5. Submit a pull request explaining the user-visible behavior, compatibility implications, and validation.
 
+The `examples` module is a live demo only. Keep it out of production source
+sets, use the active development requirement links, and compile it when
+changing annotation usage or scan behavior.
+
 When a change affects requirements, reports, settings, evidence, or release
 claims, update the applicable controlled package at
 [`docs/assurance/README.md`](docs/assurance/README.md). Templates must remain

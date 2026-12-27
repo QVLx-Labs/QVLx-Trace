@@ -23,6 +23,7 @@ jobs:
         run: >-
           .\gradlew.bat clean
           :annotations:test
+          :examples:compileJava
           :trace-evidence-verifier:test
           :trace-evidence-verifier:jacocoTestReport
           test
@@ -31,6 +32,7 @@ jobs:
           :annotations:build
           :trace-evidence-verifier:distZip
           buildPlugin
+          packageExamples
           generateEvidenceManifest
       - name: Upload build artifacts
         if: always()
@@ -39,6 +41,7 @@ jobs:
           name: qvlx-trace
           path: |
             build/distributions/*.zip
+            build/examples/*.zip
             annotations/build/libs/*.jar
             trace-evidence-verifier/build/distributions/*.zip
           if-no-files-found: warn

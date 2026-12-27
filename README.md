@@ -79,9 +79,9 @@ under a DO-178C profile rather than being treated as software level A.
 
 ```java
 @Requirements(
-    value = "REQ-001",
-    jiraUrls = "https://your-jira.atlassian.net/browse/PROJ-123",
-    description = "Implements altitude calculation",
+    value = "QVLX-SRS-001",
+    jiraUrls = "https://qvlx.atlassian.net/browse/KAN-9",
+    description = "Demonstrates a scanner requirement with a live trace",
     classification = "A"
 )
 public double calculateAltitude(double pressure, double temperature) {
@@ -94,13 +94,13 @@ public double calculateAltitude(double pressure, double temperature) {
 
 ```java
 @Requirements(
-    value = {"REQ-002", "REQ-003", "REQ-004"},
+    value = {"QVLX-SRS-004", "QVLX-SRS-005"},
     jiraUrls = {
-        "https://your-jira.atlassian.net/browse/PROJ-124",
-        "https://your-jira.atlassian.net/browse/PROJ-125"
+        "https://qvlx.atlassian.net/browse/KAN-7",
+        "https://qvlx.atlassian.net/browse/KAN-11"
     },
-    description = "Validates sensor data for safety-critical operations",
-    level = "A"
+    description = "Demonstrates multiple live requirement traces",
+    classification = "A"
 )
 public boolean validateSensorData(double[] sensorReadings) {
     // Implementation
@@ -112,10 +112,13 @@ public boolean validateSensorData(double[] sensorReadings) {
 
 ```java
 @Requirements(
-    value = {"REQ-100", "REQ-101"},
-    jiraUrls = "https://your-jira.atlassian.net/browse/PROJ-200",
-    description = "Flight control system core functionality",
-    level = "A"
+    value = {"QVLX-SRS-012", "QVLX-SRS-014"},
+    jiraUrls = {
+        "https://qvlx.atlassian.net/browse/KAN-19",
+        "https://qvlx.atlassian.net/browse/KAN-24"
+    },
+    description = "Demonstrates class-level live trace aggregation",
+    classification = "A"
 )
 public class FlightController {
     // Class implementation
@@ -126,10 +129,10 @@ public class FlightController {
 
 ```java
 @Requirements(
-    value = "REQ-005",
-    jiraUrls = "https://your-jira.atlassian.net/browse/PROJ-126",
-    description = "Maximum allowed altitude in feet",
-    level = "B"
+    value = "QVLX-SRS-002",
+    jiraUrls = "https://qvlx.atlassian.net/browse/KAN-8",
+    description = "Demonstrates tracing an optionally scanned field",
+    classification = "B"
 )
 private static final double MAX_ALTITUDE = 50000.0;
 ```
@@ -267,15 +270,15 @@ For full DO-178 compliance, this should be combined with:
 - `https://your-domain.atlassian.net/browse/PROJECT-123`
 - `https://your-domain/jira/software/projects/PROJECT/issues/PROJECT-123`
 
-## Example Project Structure
+## Live Example
 
-```
-src/main/java/
-└── com/example/flightcontrol/
-    ├── FlightController.java      @Requirements(value="REQ-100", level="A")
-    ├── AltitudeCalculator.java    @Requirements(value="REQ-101", level="A")
-    └── SensorValidator.java       @Requirements(value="REQ-102", level="B")
-```
+The [`examples`](examples) directory is a separate Gradle module that is safe to
+open and edit while exercising the plugin. It is compiled during repository
+validation but is not bundled as production code in the plugin JAR. Its
+[`Example.java`](examples/src/main/java/com/qvlx/requirements/Example.java) uses
+live `QVLX-SRS-*` requirement IDs and `qvlx.atlassian.net` Jira links, with
+fully traced, partially traced, and uncovered elements for demonstration.
+Releases also include a separate `qvlx-trace-examples-*.zip` source archive.
 
 ## Project status
 
