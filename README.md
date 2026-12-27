@@ -2,8 +2,6 @@
 
 **An open-source engineering review platform from QVLx Labs, operated by QVLX LLC.**
 
-![QVLx Labs](branding/qvlx.svg)
-
 This IntelliJ IDEA plugin links source elements to requirement identifiers and Jira issues. A project profile selects the classification vocabulary shown in inspections, gutter icons, the traceability table, and CSV reports.
 
 ## Features
