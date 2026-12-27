@@ -68,8 +68,7 @@ repository test suite is not executed as part of this documentation task.
 
 ## Limitations and records
 
-Unit success is not evidence of target execution, multicore timing, cFS/rustcfs
-integration, external requirement approval, or authority acceptance. Retain the
+Unit success is not evidence of target execution, multicore timing, external
+requirement approval, or authority acceptance. Retain the
 test report, command transcript, CI run ID, generated reports/hashes, review,
 trace matrix, and deviations.
-

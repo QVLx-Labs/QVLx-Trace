@@ -40,11 +40,9 @@ list and change trigger.
 | KEL-009 | JSON exports can be intentionally filtered at artifact level while retaining full-project matrix references. | Interpret summary artifact count and full matrix separately. | Data |
 | KEL-010 | The verifier checks internal report consistency and policy issues, not truth of requirement links, rationale, or implementation. | Perform independent engineering review. | Verification |
 | KEL-011 | CI currently tests/builds/verifies the plugin and uploads artifacts; it does not call `verifyTraceEvidence` on a project export. | Add project-approved evidence step and gate before relying on it. | Pipeline |
-| KEL-012 | Release workflow creates a draft prerelease and omits current verifier distribution from its `files` list. | Project release owner must collect/check all intended evidence. | Release |
+| KEL-012 | The public release publishes only the plugin ZIP; examples, verifier, annotations, and verification evidence remain engineering artifacts. | Retain internal evidence separately from the end-user download. | Release |
 | KEL-013 | UI exports and settings depend on IntelliJ version/Psi behavior; only declared platform version is evidenced by repository configuration. | Reverify any supported-host change. | Environment |
-| KEL-014 | No Moon-only or Launch-vehicle-only mode is implemented by the current UI. | Treat proposed mission modes as external evidence configuration until implemented. | Integration |
-| KEL-015 | rustcfs repository evidence is currently limited to a README; no source, cFS interfaces, build, or test behavior is available. | Block code-level integration/qualification assertions. | Integration |
-| KEL-016 | No runtime, target compiler, multicore, timing, memory, or interference analysis is performed. | Obtain target-specific evidence. | Assurance boundary |
+| KEL-014 | No runtime, target compiler, multicore, timing, memory, or interference analysis is performed. | Obtain target-specific evidence. | Assurance boundary |
 
 ## Applicability and acceptance criteria
 

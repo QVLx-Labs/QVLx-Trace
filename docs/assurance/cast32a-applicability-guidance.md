@@ -49,9 +49,8 @@ those requirements are satisfied.
    with interference closure.
 4. Include processor/core/hardware/OS/compiler/configuration identifiers in the
    project record because they are outside the QVLx JSON schema.
-5. Use the optional mission modes in
-   [launch-vehicle/rustcfs integration](launch-vehicle-rustcfs-integration.md)
-   only to select evidence, not as runtime partitioning or containment controls.
+5. Keep any project-specific mission or evidence-selection modes outside the
+   plugin unless separately required, implemented, and verified.
 
 ## Acceptance criteria
 
@@ -66,4 +65,3 @@ This is guidance, not authoritative standard text or an approval. Records:
 applicability rationale, system/hardware/OS/software configurations, multicore
 requirements and tests, timing/interference results, deviations, tool evidence,
 independent review, and authority/applicant disposition.
-

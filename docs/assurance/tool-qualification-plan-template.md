@@ -62,7 +62,7 @@ state who independently reviews and what non-tool evidence detects an error.
 Reference [DO-178C matrix](do178c-compliance-matrix.md) and
 [CAST-32A guidance](cast32a-applicability-guidance.md) where the applicant marks
 them applicable. Qualification of QVLx does not qualify an unmodified IDE, JDK,
-GitHub Actions runner, target compiler, cFS, rustcfs, or hardware.
+GitHub Actions runner, target compiler, or hardware.
 
 ## Acceptance criteria
 
@@ -76,4 +76,3 @@ limitations are accepted, and the applicant records approval.
 [TBD: list blocked/untested claims and service-history limits.] Retain source and
 artifact hashes, build/test logs, controlled data, verifier outputs, reviews,
 known-error list, deviations, report, and applicant disposition.
-

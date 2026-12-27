@@ -45,7 +45,6 @@ platforms; all other target environments are out of scope.
 | Standards disposition | [DO-178C lifecycle/compliance matrix](do178c-compliance-matrix.md), [CAST-32A applicability](cast32a-applicability-guidance.md) |
 | Pipeline and release | [CI/DevSafeOps guide](ci-devsafeops-pipeline-guide.md), [Release evidence checklist](release-evidence-checklist.md), [Configuration audit checklist](configuration-audit-checklist.md) |
 | Execution records | [Test report](test-report-template.md), [Change/deviation form](change-deviation-form.md), [Requirement-test trace matrix](requirement-test-trace-matrix.csv) |
-| Integration | [Launch vehicle/rustcfs guide](launch-vehicle-rustcfs-integration.md) |
 
 ## Inputs and outputs
 
