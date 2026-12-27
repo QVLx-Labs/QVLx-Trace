@@ -9,7 +9,8 @@
 - Added platform fixture coverage for settings XML persistence, quick fixes, and tool-window registration.
 - Made verification evidence generation compatible with the Gradle configuration cache.
 - Made gutter clicks consistently open QVLx Trace and updated bundled examples with live KAN Jira links.
-- Moved the live demo into a separate `examples` Gradle module and release archive so demo classes are not shipped in the plugin JAR.
+- Moved the live demo into a separate `examples` Gradle module so demo classes are not shipped in the plugin JAR.
+- Added a plugin-only release path and an end-user installation, quick-start, and troubleshooting guide.
 - Added deterministic, versioned JSON evidence exports and a JSON Schema contract for downstream review and CI integration.
 - Added a standalone Gradle/CLI verifier with structural checks, deterministic baseline diffs, and policy-aware exit codes.
 - Added source-preserving inspection quick fixes for requirement IDs, classifications, Jira evidence, and implementation rationales.

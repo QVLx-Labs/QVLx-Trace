@@ -16,8 +16,8 @@ development tool.
 ## Scope and roles
 
 Interface owners: product/development [TBD], CI owner [TBD], evidence consumer
-[TBD], and applicant/project authority [TBD]. This ICD does not define an
-interface to target cFS/rustcfs execution.
+[TBD], and applicant/project authority [TBD]. This ICD does not define a
+target-runtime execution interface.
 
 ## Interface summary
 
@@ -77,4 +77,3 @@ evidence of its approval.
 
 Retain schema/hash, sample reports, CLI stdout/exit status, source/configuration
 revision, interface review, compatibility assessment, and deviations.
-

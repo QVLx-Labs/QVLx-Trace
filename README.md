@@ -2,12 +2,28 @@
 
 **An open-source engineering review platform from QVLx Labs, operated by QVLX LLC.**
 
-This IntelliJ IDEA plugin links source elements to requirement identifiers and Jira issues. A project profile selects the classification vocabulary shown in inspections, gutter icons, the traceability table, and CSV reports.
+This IntelliJ IDEA plugin links Java source elements to requirement identifiers
+and Jira issues. A project profile selects the classification vocabulary shown
+in inspections, gutter icons, the traceability table, and reports.
+
+## Download and install
+
+The end-user deliverable is one file:
+
+```text
+qvlx-trace-0.1.0-alpha.2.zip
+```
+
+Install it with **Settings | Plugins | gear | Install Plugin from Disk...** and
+restart IntelliJ IDEA. Do not extract the ZIP first.
+
+For setup, annotation usage, scan scope, exports, and troubleshooting, read the
+[QVLx Trace User Guide](docs/USER_GUIDE.md).
 
 ## Features
 
 - **@Requirements Annotation**: Tag classes, methods, fields, and constructors with requirement IDs
-- **Jira Integration**: Embed Jira URLs and click gutter icons to open them in browser
+- **Jira Integration**: Resolve Jira URLs and open requirements from the trace tables
 - **Framework Profiles**: Project presets for DO-178B/C, ISO 26262, DO-254, ARP4754/4761, IEC 62304/61508/61511/62061, EN 50126/50128/50129/50716, IEC 60880/61513/62138, ECSS, MIL-STD-882, and project-defined taxonomies
 - **Project Settings**: Choose the active standard, define project-specific labels for standards without one universal source-level taxonomy, and configure the Jira base URL
 - **Configurable Evidence Policy**: Require classifications and valid external requirement links per project
@@ -37,7 +53,9 @@ The framework profile and Jira base URL are stored in the project's `requirement
 
 ## Usage
 
-Add the annotation API to the Java project being analyzed:
+Add the annotation API to the Java project being analyzed. The plugin ZIP alone
+installs QVLx Trace, but your Java project still needs the annotation type on
+its compile path.
 
 ```kotlin
 dependencies {
@@ -45,7 +63,7 @@ dependencies {
 }
 ```
 
-For Maven:
+If the artifact is available in your approved Maven repository:
 
 ```xml
 <dependency>
@@ -54,6 +72,10 @@ For Maven:
   <version>0.1.0-alpha.2</version>
 </dependency>
 ```
+
+If it is not published to an artifact repository, copy
+`annotations/src/main/java/com/qvlx/requirements/Requirements.java` from this
+repository into the same package in the consuming Java project.
 
 ## Namespace migration
 
@@ -236,13 +258,6 @@ Run the regression suite before packaging:
 
 The tests cover framework-specific classification labels and matching, unspecified classifications, table row conversion after sorting, bidirectional trace indexing, policy gaps, deterministic CSV and JSON reports, report-schema escaping, formula protection, and baseline drift detection.
 
-## Installation
-
-1. Build the plugin or download the ZIP
-2. In IntelliJ IDEA: **Settings > Plugins > ⚙️ > Install Plugin from Disk...**
-3. Select the ZIP file
-4. Restart IDE
-
 ## Compliance model
 
 The plugin treats a standard as a **profile**, not as a promise of certification. A profile supplies a classification vocabulary where the standard defines one. For SOTIF, risk-management, RAMS, nuclear, and space profiles that do not define a universal source-code label, the project owner must configure the approved taxonomy.
@@ -278,7 +293,8 @@ validation but is not bundled as production code in the plugin JAR. Its
 [`Example.java`](examples/src/main/java/com/qvlx/requirements/Example.java) uses
 live `QVLX-SRS-*` requirement IDs and `qvlx.atlassian.net` Jira links, with
 fully traced, partially traced, and uncovered elements for demonstration.
-Releases also include a separate `qvlx-trace-examples-*.zip` source archive.
+The examples are developer assets; the public release provides only the plugin
+ZIP.
 
 ## Project status
 
