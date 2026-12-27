@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qvlx.com/schemas/requirements-traceability-evidence-v1.json",
-  "title": "QVLx Requirements Traceability Evidence",
+  "title": "QVLx Trace Evidence",
   "type": "object",
   "additionalProperties": false,
   "required": [

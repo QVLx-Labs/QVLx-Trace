@@ -15,7 +15,7 @@
 ## Purpose
 
 Summarize the project's planned/actual use and accomplishment evidence for the
-QVLx Requirements Traceability development tool.
+QVLx Trace development tool.
 
 ## Scope
 
@@ -82,4 +82,3 @@ a signature, immutable record, target-runtime evidence, or certification result.
 List the controlled source revision, build logs, test report, coverage report if
 available, verifier input/output, artifact checksum, review records, deviations,
 and approvals: [TBD].
-

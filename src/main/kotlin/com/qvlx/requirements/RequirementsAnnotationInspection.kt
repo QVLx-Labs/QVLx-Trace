@@ -97,7 +97,7 @@ class RequirementsAnnotationInspection : AbstractBaseJavaLocalInspectionTool() {
                             .toTypedArray()
                         holder.registerProblem(
                             annotation,
-                            "Classification '$level' is not defined for ${profile.displayName}. Valid values: ${profile.classifications.joinToString { it.label }.ifBlank { "configure custom classifications in Settings | Tools | Requirements Compliance" }}",
+                            "Classification '$level' is not defined for ${profile.displayName}. Valid values: ${profile.classifications.joinToString { it.label }.ifBlank { "configure custom classifications in Settings | Tools | ${QvlxBrand.PRODUCT}" }}",
                             ProblemHighlightType.ERROR,
                             *fixes
                         )

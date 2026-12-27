@@ -1,4 +1,4 @@
-# Requirements Traceability Annotations
+# QVLx Trace Annotations
 
 Standalone Java annotation API for `com.qvlx.requirements.Requirements`.
 

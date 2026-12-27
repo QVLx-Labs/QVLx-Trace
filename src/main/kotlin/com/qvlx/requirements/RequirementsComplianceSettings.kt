@@ -69,8 +69,14 @@ class RequirementsComplianceSettings : PersistentStateComponent<RequirementsComp
         if (!issueKey.matches(Regex("[A-Z][A-Z0-9_]*-\\d+"))) return null
         val base = state.jiraBaseUrl.trim().trimEnd('/')
         val uri = runCatching { java.net.URI(base) }.getOrNull() ?: return null
-        if (uri.scheme != "https" || uri.host.isNullOrBlank() || uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) return null
-        return "$base/browse/$issueKey"
+        if (!uri.scheme.equals("https", ignoreCase = true) ||
+            uri.host.isNullOrBlank() ||
+            uri.rawUserInfo != null ||
+            uri.rawQuery != null ||
+            uri.rawFragment != null ||
+            uri.path !in setOf("", "/")
+        ) return null
+        return "$base/browse/$issueKey".takeIf(RequirementsLinks::isValidJiraUrl)
     }
 
     fun update(
@@ -125,7 +131,7 @@ class RequirementsComplianceSettings : PersistentStateComponent<RequirementsComp
     }
 
     fun exportMetadata(): String =
-        "Requirements Traceability profile=${state.frameworkId}; schema=${state.schemaVersion}; " +
+        "${QvlxBrand.PRODUCT} profile=${state.frameworkId}; schema=${state.schemaVersion}; " +
             "classificationName=${profile().classificationName}; taxonomySource=${profile().taxonomySource}; " +
             "canonicalLabels=${profile().classifications.joinToString("|") { it.label }}; " +
             "classificationRequired=${state.requireClassification}; externalLinkRequired=${state.requireExternalLink}; " +

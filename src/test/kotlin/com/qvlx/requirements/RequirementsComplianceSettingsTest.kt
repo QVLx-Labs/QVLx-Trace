@@ -1,6 +1,7 @@
 package com.qvlx.requirements
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -52,5 +53,21 @@ class RequirementsComplianceSettingsTest {
         assertTrue(metadata.contains("taxonomySource=PROJECT_DEFINED"))
         assertTrue(metadata.contains("canonicalLabels=Low|Medium|High"))
         assertTrue(metadata.contains("schema=5"))
+    }
+
+    @Test
+    fun `Jira base URL derives only supported root browse links`() {
+        val settings = RequirementsComplianceSettings()
+        settings.update("DO178C", "", "HTTPS://jira.example.com/", false, false, false)
+
+        assertEquals(
+            "HTTPS://jira.example.com/browse/REQ-123",
+            settings.jiraUrlFor("REQ-123")
+        )
+
+        settings.update("DO178C", "", "https://jira.example.com/subpath", false, false, false)
+        assertNull(settings.jiraUrlFor("REQ-123"))
+        settings.update("DO178C", "", "https://user@jira.example.com", false, false, false)
+        assertNull(settings.jiraUrlFor("REQ-123"))
     }
 }

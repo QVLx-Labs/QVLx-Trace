@@ -6,6 +6,10 @@ plugins {
 group = "com.qvlx"
 version = providers.gradleProperty("pluginVersion").get()
 
+base {
+    archivesName.set("qvlx-trace-annotations")
+}
+
 repositories {
     mavenCentral()
 }
@@ -33,10 +37,10 @@ tasks.withType<JavaCompile> {
 publishing {
     publications {
         create<MavenPublication>("maven") {
-            artifactId = "requirements-traceability-annotations"
+            artifactId = "qvlx-trace-annotations"
             from(components["java"])
             pom {
-                name = "Requirements Traceability Annotations"
+                name = "QVLx Trace Annotations"
                 description = "Framework-neutral source annotations for IntelliJ requirements traceability."
                 organization {
                     name = "QVLX LLC"

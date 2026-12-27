@@ -256,6 +256,13 @@ class TraceEvidenceVerifierTest {
         )
         val malformedPath = writeEvidence("malformed.json", """{"schemaVersion":1""")
         val trailingPath = writeEvidence("trailing.json", "$valid {}")
+        val duplicatePath = writeEvidence(
+            "duplicate-field.json",
+            valid.replace(
+                "\"artifactCount\":1",
+                "\"artifactCount\":2,\"artifactCount\":1"
+            )
+        )
         val wrongIntegerPath = writeEvidence(
             "wrong-integer.json",
             valid.replace("\"artifactCount\":1", "\"artifactCount\":\"1\"")
@@ -278,6 +285,9 @@ class TraceEvidenceVerifierTest {
             TraceEvidenceExitCode.FORMAT_ERROR,
             TraceEvidenceVerifier.verifyFiles(trailingPath).exitCode
         )
+        val duplicateResult = TraceEvidenceVerifier.verifyFiles(duplicatePath)
+        assertEquals(TraceEvidenceExitCode.FORMAT_ERROR, duplicateResult.exitCode)
+        assertTrue(duplicateResult.formatErrors.single().contains("duplicate object field 'artifactCount'"))
         assertEquals(
             TraceEvidenceExitCode.FORMAT_ERROR,
             TraceEvidenceVerifier.verifyFiles(wrongIntegerPath).exitCode

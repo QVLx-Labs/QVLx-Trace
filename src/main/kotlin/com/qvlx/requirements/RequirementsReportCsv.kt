@@ -3,7 +3,12 @@ package com.qvlx.requirements
 object RequirementsReportCsv {
     fun encodeCell(value: String): String {
         val sanitized = value.takeIf { it.isNotEmpty() }?.let {
-            if (it.first() in setOf('=', '+', '-', '@') || it.startsWith('\t') || it.startsWith('\r')) {
+            val firstVisible = it.indexOfFirst { character ->
+                !Character.isWhitespace(character) && !Character.isSpaceChar(character)
+            }
+            val formulaLike = firstVisible >= 0 && it[firstVisible] in setOf('=', '+', '-', '@')
+            val controlPrefixed = it.first() in setOf('\t', '\r', '\n')
+            if (formulaLike || controlPrefixed) {
                 "'$it"
             } else {
                 it

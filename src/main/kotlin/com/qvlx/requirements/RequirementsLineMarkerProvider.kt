@@ -8,7 +8,7 @@ import com.intellij.psi.*
 /**
  * Provides gutter icons for elements annotated with @Requirements
  * Icons show both coverage level (red/yellow/green) and criticality (A/B/C/D/E)
- * Clicking the icon opens the Requirements Traceability tool window
+ * Clicking the icon opens the QVLx Trace tool window
  */
 class RequirementsLineMarkerProvider : LineMarkerProvider {
 
@@ -196,7 +196,7 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
     ): String {
         val parts = mutableListOf<String>()
         val profile = RequirementsComplianceSettings.getInstance(element.project).profile()
-        parts.add("Requirements Traceability")
+        parts.add(QvlxBrand.PRODUCT)
         parts.add("Framework: ${profile.displayName}")
         parts.add("━━━━━━━━━━━━━━━━━━━━━━━━")
 

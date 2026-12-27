@@ -80,6 +80,14 @@ class TraceReportBuilderTest {
     }
 
     @Test
+    fun `CSV cells neutralize formulas hidden by leading whitespace`() {
+        assertEquals("\"'  =1+1\"", RequirementsReportCsv.encodeCell("  =1+1"))
+        assertEquals("\"'\t@command\"", RequirementsReportCsv.encodeCell("\t@command"))
+        assertEquals("\"'\n-1+2\"", RequirementsReportCsv.encodeCell("\n-1+2"))
+        assertEquals("\"ordinary text\"", RequirementsReportCsv.encodeCell("ordinary text"))
+    }
+
+    @Test
     fun `report emits removed baseline artifacts explicitly`() {
         val analysis = TraceabilityAnalysis.evaluateArtifacts(
             emptyList(),
