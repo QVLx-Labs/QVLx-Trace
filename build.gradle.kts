@@ -241,3 +241,20 @@ val packageVerificationEvidence by tasks.registering(Zip::class) {
         into("evidence")
     }
 }
+
+val packageExamples by tasks.registering(Zip::class) {
+    group = "build"
+    description = "Packages the live QVLx Trace example module without including it in the plugin JAR."
+    archiveFileName.set("qvlx-trace-examples-${project.version}.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("examples"))
+    from("examples/README.md") {
+        into("examples")
+    }
+    from("examples/build.gradle.kts") {
+        into("examples")
+    }
+    from("examples/src") {
+        into("examples/src")
+    }
+    dependsOn(":examples:compileJava")
+}
