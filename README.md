@@ -41,7 +41,7 @@ Add the annotation API to the Java project being analyzed:
 
 ```kotlin
 dependencies {
-    implementation("com.qvlx:qvlx-trace-annotations:0.1.0-alpha.1")
+    implementation("com.qvlx:qvlx-trace-annotations:0.1.0-alpha.2")
 }
 ```
 
@@ -51,7 +51,7 @@ For Maven:
 <dependency>
   <groupId>com.qvlx</groupId>
   <artifactId>qvlx-trace-annotations</artifactId>
-  <version>0.1.0-alpha.1</version>
+  <version>0.1.0-alpha.2</version>
 </dependency>
 ```
 

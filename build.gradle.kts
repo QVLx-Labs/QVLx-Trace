@@ -1,9 +1,5 @@
-import java.io.Closeable
-import java.io.File
-import java.io.FileOutputStream
-import java.security.MessageDigest
-import java.time.Instant
-import java.util.HexFormat
+import com.qvlx.build.GenerateEvidenceManifestTask
+import com.qvlx.build.RunEvidenceJavaTask
 
 plugins {
     id("java")
@@ -60,15 +56,15 @@ intellijPlatform {
         }
 
         changeNotes = """
-            Bidirectional trace matrix, policy-driven review queue, baseline drift detection,
-            richer audit-safe CSV exports, safer scan lifecycle, keyboard navigation, and
-            regression-tested framework classification filtering.
+            QVLx Trace identity, configuration-cache-safe verification evidence,
+            PSI-backed scanner and quick-fix coverage, stricter JSON and CSV handling,
+            and normalized Jira requirement links.
         """.trimIndent()
     }
 
     pluginVerification {
         ides {
-            ide("IC", "2025.1.4.1")
+            create("IC", "2025.1.4.1")
         }
     }
 }
@@ -141,149 +137,68 @@ val smokeFixtureReport = layout.buildDirectory.file("evidence/fixture-report.jso
 val verifierTranscript = layout.buildDirectory.file("evidence/verifier-transcript.txt")
 val evidenceManifest = layout.buildDirectory.file("evidence/evidence-manifest.json")
 
-val generateTraceEvidenceFixture by tasks.registering(JavaExec::class) {
+val generateTraceEvidenceFixture by tasks.registering(RunEvidenceJavaTask::class) {
     group = "verification"
     description = "Generates a clean report through the production JSON export path."
-    notCompatibleWithConfigurationCache("Build-script fixture arguments are resolved from a layout provider.")
     dependsOn("testClasses")
-    classpath = sourceSets["test"].runtimeClasspath
-    mainClass.set("com.qvlx.requirements.TraceEvidenceSmokeFixture")
-    outputs.file(smokeFixtureReport)
-    argumentProviders.add(org.gradle.process.CommandLineArgumentProvider {
-        listOf(smokeFixtureReport.get().asFile.absolutePath)
-    })
+    runtimeClasspath.from(sourceSets["test"].runtimeClasspath)
+    mainClassName.set("com.qvlx.requirements.TraceEvidenceSmokeFixture")
+    arguments.add(smokeFixtureReport.map { it.asFile.absolutePath })
+    outputFile.set(smokeFixtureReport)
 }
 
-val verifyTraceEvidenceSmoke by tasks.registering(JavaExec::class) {
+val verifyTraceEvidenceSmoke by tasks.registering(RunEvidenceJavaTask::class) {
     group = "verification"
     description = "Runs the verifier distribution entry point against an exported fixture."
-    notCompatibleWithConfigurationCache("The verifier transcript output stream is configured at execution time.")
     dependsOn(generateTraceEvidenceFixture, ":trace-evidence-verifier:classes")
-    classpath = traceEvidenceVerifierRuntime.get()
-    mainClass.set("com.qvlx.traceevidence.TraceEvidenceVerifyCliKt")
+    runtimeClasspath.from(traceEvidenceVerifierRuntime)
+    mainClassName.set("com.qvlx.traceevidence.TraceEvidenceVerifyCliKt")
+    captureOutput.set(true)
+    arguments.add("--fail-on-drift=false")
+    arguments.add("--fail-on-format=true")
+    arguments.add("--fail-on-policy=true")
+    arguments.add(smokeFixtureReport.map { it.asFile.absolutePath })
     inputs.file(smokeFixtureReport)
-    outputs.file(verifierTranscript)
-    argumentProviders.add(org.gradle.process.CommandLineArgumentProvider {
-        listOf(
-            "--fail-on-drift=false",
-            "--fail-on-format=true",
-            "--fail-on-policy=true",
-            smokeFixtureReport.get().asFile.absolutePath
-        )
-    })
-    doFirst {
-        val transcript = verifierTranscript.get().asFile
-        transcript.parentFile.mkdirs()
-        standardOutput = FileOutputStream(transcript)
-    }
-    doLast {
-        (standardOutput as? Closeable)?.close()
-    }
+    outputFile.set(verifierTranscript)
 }
 
 val sourceRepository = providers.environmentVariable("GITHUB_REPOSITORY")
     .orElse(providers.gradleProperty("traceEvidenceSourceRepository"))
     .orElse("")
-val sourceRef = providers.environmentVariable("GITHUB_REF")
+val evidenceSourceRef = providers.environmentVariable("GITHUB_REF")
     .orElse(providers.gradleProperty("traceEvidenceSourceRef"))
     .orElse("")
-val sourceSha = providers.environmentVariable("GITHUB_SHA")
+val evidenceSourceSha = providers.environmentVariable("GITHUB_SHA")
     .orElse(providers.gradleProperty("traceEvidenceSourceSha"))
     .orElse("")
-val workflow = providers.environmentVariable("GITHUB_WORKFLOW").orElse("")
-val workflowRunId = providers.environmentVariable("GITHUB_RUN_ID").orElse("")
-val workflowRunAttempt = providers.environmentVariable("GITHUB_RUN_ATTEMPT").orElse("")
-val workflowEvent = providers.environmentVariable("GITHUB_EVENT_NAME").orElse("")
-val workflowActor = providers.environmentVariable("GITHUB_ACTOR").orElse("")
-val runnerOs = providers.environmentVariable("RUNNER_OS").orElse("")
-val runnerArch = providers.environmentVariable("RUNNER_ARCH").orElse("")
+val evidenceWorkflow = providers.environmentVariable("GITHUB_WORKFLOW").orElse("")
+val evidenceWorkflowRunId = providers.environmentVariable("GITHUB_RUN_ID").orElse("")
+val evidenceWorkflowRunAttempt = providers.environmentVariable("GITHUB_RUN_ATTEMPT").orElse("")
+val evidenceWorkflowEvent = providers.environmentVariable("GITHUB_EVENT_NAME").orElse("")
+val evidenceWorkflowActor = providers.environmentVariable("GITHUB_ACTOR").orElse("")
+val evidenceRunnerOs = providers.environmentVariable("RUNNER_OS").orElse("")
+val evidenceRunnerArch = providers.environmentVariable("RUNNER_ARCH").orElse("")
 val gradleVersion = gradle.gradleVersion
 
-val generateEvidenceManifest by tasks.registering {
+val generateEvidenceManifest by tasks.registering(GenerateEvidenceManifestTask::class) {
     group = "verification"
     description = "Creates an unsigned manifest binding CI provenance to the fixture and verifier transcript."
-    notCompatibleWithConfigurationCache("The manifest action computes runtime provenance and artifact digests.")
     dependsOn(verifyTraceEvidenceSmoke)
-    inputs.file(smokeFixtureReport)
-    inputs.file(verifierTranscript)
-    outputs.file(evidenceManifest)
-    doLast {
-        fun json(value: String): String = buildString {
-            append('"')
-            value.forEach { character ->
-                when (character) {
-                    '"' -> append("\\\"")
-                    '\\' -> append("\\\\")
-                    '\b' -> append("\\b")
-                    '\u000C' -> append("\\f")
-                    '\n' -> append("\\n")
-                    '\r' -> append("\\r")
-                    '\t' -> append("\\t")
-                    else -> if (character.code < 0x20) {
-                        append("\\u")
-                        append(character.code.toString(16).padStart(4, '0'))
-                    } else {
-                        append(character)
-                    }
-                }
-            }
-            append('"')
-        }
-        fun sha256(file: File): String {
-            val digest = MessageDigest.getInstance("SHA-256")
-            file.inputStream().use { stream ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                var read = stream.read(buffer)
-                while (read >= 0) {
-                    digest.update(buffer, 0, read)
-                    read = stream.read(buffer)
-                }
-            }
-            return HexFormat.of().formatHex(digest.digest())
-        }
-
-        val fixture = smokeFixtureReport.get().asFile
-        val transcript = verifierTranscript.get().asFile
-        val output = evidenceManifest.get().asFile
-        output.parentFile.mkdirs()
-        output.writeText(
-            buildString {
-                appendLine("{")
-                appendLine("  \"schemaVersion\": 1,")
-                appendLine("  \"manifestType\": \"qvlx-trace-ci-evidence\",")
-                appendLine("  \"generatedAtUtc\": ${json(Instant.now().toString())},")
-                appendLine("  \"provenance\": {")
-                appendLine("    \"repository\": ${json(sourceRepository.get())},")
-                appendLine("    \"sourceRef\": ${json(sourceRef.get())},")
-                appendLine("    \"sourceSha\": ${json(sourceSha.get())},")
-                appendLine("    \"workflow\": ${json(workflow.get())},")
-                appendLine("    \"workflowRunId\": ${json(workflowRunId.get())},")
-                appendLine("    \"workflowRunAttempt\": ${json(workflowRunAttempt.get())},")
-                appendLine("    \"eventName\": ${json(workflowEvent.get())},")
-                appendLine("    \"actor\": ${json(workflowActor.get())},")
-                appendLine("    \"runnerOs\": ${json(runnerOs.get())},")
-                appendLine("    \"runnerArch\": ${json(runnerArch.get())},")
-                appendLine("    \"javaVersion\": ${json(System.getProperty("java.version"))},")
-                appendLine("    \"gradleVersion\": ${json(gradleVersion)}")
-                appendLine("  },")
-                appendLine("  \"artifacts\": [")
-                appendLine("    {")
-                appendLine("      \"kind\": \"exported-fixture-report\",")
-                appendLine("      \"path\": \"fixture-report.json\",")
-                appendLine("      \"sha256\": ${json(sha256(fixture))},")
-                appendLine("      \"bytes\": ${fixture.length()}")
-                appendLine("    },")
-                appendLine("    {")
-                appendLine("      \"kind\": \"verifier-transcript\",")
-                appendLine("      \"path\": \"verifier-transcript.txt\",")
-                appendLine("      \"sha256\": ${json(sha256(transcript))},")
-                appendLine("      \"bytes\": ${transcript.length()}")
-                appendLine("    }")
-                appendLine("  ]")
-                appendLine("}")
-            }
-        )
-    }
+    fixtureReport.set(smokeFixtureReport)
+    verifierTranscript.set(layout.buildDirectory.file("evidence/verifier-transcript.txt"))
+    manifest.set(evidenceManifest)
+    repository.set(sourceRepository)
+    sourceRef.set(evidenceSourceRef)
+    sourceSha.set(evidenceSourceSha)
+    workflow.set(evidenceWorkflow)
+    workflowRunId.set(evidenceWorkflowRunId)
+    workflowRunAttempt.set(evidenceWorkflowRunAttempt)
+    eventName.set(evidenceWorkflowEvent)
+    actor.set(evidenceWorkflowActor)
+    runnerOs.set(evidenceRunnerOs)
+    runnerArch.set(evidenceRunnerArch)
+    javaVersion.set(System.getProperty("java.version"))
+    gradleVersion.set(gradle.gradleVersion)
 }
 
 val packageVerificationEvidence by tasks.registering(Zip::class) {

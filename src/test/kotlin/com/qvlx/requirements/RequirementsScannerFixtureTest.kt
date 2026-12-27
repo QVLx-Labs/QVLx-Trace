@@ -1,12 +1,16 @@
 package com.qvlx.requirements
 
 import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.wm.ToolWindowEP
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
+import com.intellij.util.xmlb.XmlSerializer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -168,6 +172,96 @@ class RequirementsScannerFixtureTest {
         assertTrue(problems.any { it.contains("Classification 'ZZ' is not defined") })
         assertTrue(problems.any { it.contains("valid external requirement link is required") })
         assertTrue(problems.any { it.contains("implementation rationale is required") })
+    }
+
+    @Test
+    fun `inspection quick fix preserves the annotation structure`() {
+        RequirementsComplianceSettings.getInstance(fixture.project).update(
+            "DO178C",
+            customLabels = "",
+            jiraBaseUrl = "",
+            requireClassification = false,
+            requireExternalLink = false,
+            requireDescription = true
+        )
+        fixture.addFileToProject(
+            "src/QuickFixTarget.java",
+            """
+            import com.qvlx.requirements.Requirements;
+
+            class QuickFixTarget {
+                @Requirements(
+                    value = "REQ-1",
+                    classification = "A"
+                )
+                void run() {}
+            }
+            """.trimIndent()
+        )
+        fixture.configureFromTempProjectFile("src/QuickFixTarget.java")
+        fixture.enableInspections(RequirementsAnnotationInspection())
+        ApplicationManager.getApplication().invokeAndWait {
+            fixture.editor.caretModel.moveToOffset(
+                fixture.file.text.indexOf("@Requirements") + 1
+            )
+        }
+        fixture.doHighlighting()
+
+        val intention = fixture.findSingleIntention("Add implementation rationale placeholder")
+        fixture.launchAction(intention)
+
+        val updated = fixture.file.text
+        assertTrue(updated.contains("value = \"REQ-1\""))
+        assertTrue(updated.contains("classification = \"A\""))
+        assertTrue(
+            updated.contains(
+                "description = " +
+                    "\"TODO: explain how this implementation satisfies the requirement\""
+            ),
+            updated
+        )
+        assertTrue(updated.contains("void run() {}"))
+    }
+
+    @Test
+    fun `settings state round trips through IntelliJ XML persistence`() {
+        val settings = RequirementsComplianceSettings.getInstance(fixture.project)
+        settings.update(
+            "ISO14971",
+            customLabels = "Low, Medium, High",
+            jiraBaseUrl = "https://qvlx.atlassian.net",
+            requireClassification = true,
+            requireExternalLink = true,
+            requireDescription = true
+        )
+
+        val xml = XmlSerializer.serialize(settings.getState())
+        val restoredState = XmlSerializer.deserialize(
+            xml,
+            RequirementsComplianceSettings.State::class.java
+        )
+        val restored = RequirementsComplianceSettings()
+        restored.loadState(restoredState)
+
+        assertEquals("ISO14971", restored.frameworkId())
+        assertEquals("Low, Medium, High", restored.customLabelsFor("ISO14971"))
+        assertEquals("https://qvlx.atlassian.net", restored.jiraBaseUrl())
+        assertTrue(restored.requireClassification())
+        assertTrue(restored.requireExternalLink())
+        assertTrue(restored.requireDescription())
+    }
+
+    @Test
+    fun `QVLx Trace tool window is registered`() {
+        val registration = ToolWindowEP.EP_NAME.extensionList.singleOrNull {
+            it.id == QvlxBrand.PRODUCT
+        }
+
+        assertNotNull(registration)
+        assertEquals(
+            RequirementsToolWindowFactory::class.qualifiedName,
+            registration?.factoryClass
+        )
     }
 
     private fun scan(

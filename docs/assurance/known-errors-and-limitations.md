@@ -14,7 +14,7 @@ Make current capability limits visible for tool-use and qualification decisions.
 
 ## Scope
 
-Evidence-observable limitations of version `0.1.0-alpha.1`/current unreleased
+Evidence-observable limitations of version `0.1.0-alpha.2`/current unreleased
 repository behavior. This is not a claim that the list is exhaustive; project
 issue data and release-specific investigation are required.
 
@@ -59,4 +59,3 @@ Issue links, reproduction logs, change/deviation decisions, release notes,
 qualified version limits, verifier evidence, applicant disposition, and
 reverification triggers. Reassess at every source, dependency, IDE, schema, or
 workflow baseline change.
-
