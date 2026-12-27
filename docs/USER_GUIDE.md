@@ -33,7 +33,8 @@ requirement content, credentials, status, or descriptions.
 3. Select the gear icon, then **Install Plugin from Disk...**.
 4. Select the downloaded ZIP without extracting it.
 5. Restart IntelliJ IDEA when prompted.
-6. Confirm **View | Tool Windows | QVLx Trace** is available.
+6. Confirm **View | Tool Windows | Requirements Traceability by QVLx Labs**
+   is available.
 
 ## Add the annotation to a Java project
 
@@ -98,7 +99,8 @@ can derive links from issue keys.
 
 ### Tool window
 
-Open **View | Tool Windows | QVLx Trace**.
+Open **View | Tool Windows | Requirements Traceability by QVLx Labs** and
+select the **Trace Workspace** tab.
 
 - **Code Elements**: scan results, search, filters, and source navigation
 - **Requirement Matrix**: reverse trace from each requirement to implementing

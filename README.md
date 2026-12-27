@@ -183,7 +183,8 @@ When you annotate code with `@Requirements`, a trace badge appears in the gutter
 - **Browser navigation**: Click the Jira Links cell in QVLx Trace, or press **Ctrl+L**
 
 ### 2. QVLx Trace Tool Window
-Open via **View > Tool Windows > QVLx Trace** (or bottom toolbar icon)
+Open via **View > Tool Windows > Requirements Traceability by QVLx Labs**
+(or the bottom toolbar icon). The active content tab is **Trace Workspace**.
 - Shows a live readiness ring, framework context, and evidence counters
 - Scans all in-scope code elements so missing annotations are visible alongside existing traces
 - Supports instant search, coverage/classification filters, attention-only triage, and optional private/test/field scope

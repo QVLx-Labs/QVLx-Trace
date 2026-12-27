@@ -18,7 +18,7 @@ class RequirementsTableNavigationHandler(
     override fun navigate(e: MouseEvent?, elt: PsiElement?) {
         // Open the QVLx Trace tool window
         val toolWindowManager = ToolWindowManager.getInstance(project)
-        val toolWindow = toolWindowManager.getToolWindow("QVLx Trace")
+        val toolWindow = toolWindowManager.getToolWindow(QvlxBrand.TOOL_WINDOW_TITLE)
 
         if (toolWindow != null) {
             // Activate the tool window (bring it to front and focus)

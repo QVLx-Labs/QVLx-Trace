@@ -1101,12 +1101,25 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
      */
     fun navigateToEntry(elementName: String) {
         ApplicationManager.getApplication().invokeLater {
-            // Find the entry in the filtered list
-                val modelIndex = RequirementsViewLogic.findExactElementIndex(
+            var modelIndex = RequirementsViewLogic.findExactElementIndex(
+                filteredEntries.map { it.fullyQualifiedName },
+                filteredEntries.map { it.elementName },
+                elementName
+            )
+            if (modelIndex < 0) {
+                searchField.text = ""
+                coverageFilter.selectedIndex = 0
+                if (criticalityFilter.itemCount > 0) {
+                    criticalityFilter.selectedIndex = 0
+                }
+                attentionOnly.isSelected = false
+                applyFilters()
+                modelIndex = RequirementsViewLogic.findExactElementIndex(
                     filteredEntries.map { it.fullyQualifiedName },
                     filteredEntries.map { it.elementName },
                     elementName
                 )
+            }
             val viewIndex = RequirementsViewLogic.viewRowForModel(
                 modelIndex,
                 table::convertRowIndexToView

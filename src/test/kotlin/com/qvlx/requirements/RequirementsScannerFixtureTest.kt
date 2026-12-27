@@ -255,7 +255,7 @@ class RequirementsScannerFixtureTest {
     @Test
     fun `QVLx Trace tool window is registered`() {
         val registration = ToolWindowEP.EP_NAME.extensionList.singleOrNull {
-            it.id == QvlxBrand.PRODUCT
+            it.id == QvlxBrand.TOOL_WINDOW_TITLE
         }
 
         assertNotNull(registration)

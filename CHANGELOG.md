@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Restored the stable plugin ID for alpha.1 upgrade compatibility, added the
+  QVLx Labs website link to the plugin description, and clarified tool-window
+  branding versus workspace content.
+
 ## 0.1.0-alpha.2
 
 - Rebranded the IntelliJ plugin as QVLx Trace while retaining the stable annotation package, settings storage, and version 1 evidence contract.

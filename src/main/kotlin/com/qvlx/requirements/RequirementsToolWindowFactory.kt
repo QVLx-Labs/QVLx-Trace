@@ -33,7 +33,7 @@ class RequirementsToolWindowFactory : ToolWindowFactory {
 
         val content = ContentFactory.getInstance().createContent(
             requirementsToolWindow.getContent(),
-            QvlxBrand.PRODUCT,
+            QvlxBrand.CONTENT_TITLE,
             false
         )
         content.setDisposer(requirementsToolWindow)

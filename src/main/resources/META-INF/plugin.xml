@@ -1,19 +1,19 @@
 <!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
     <!-- Unique identifier of the plugin. It should be FQN. It cannot be changed between the plugin versions. -->
-    <id>com.qvlx.trace</id>
+    <id>com.qvlx.requirements.traceability</id>
 
     <!-- Public plugin name should be written in Title Case.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
     <name>QVLx Trace</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
-    <vendor>QVLX LLC</vendor>
+    <vendor url="https://www.qvlx.com">QVLX LLC</vendor>
 
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        QVLx Trace — requirements traceability for IntelliJ IDEA.<br>
+        <a href="https://www.qvlx.com">QVLx Labs Requirements Traceability for IntelliJ IDEA</a>.<br>
         <br>
         Links source elements to requirement IDs and Jira issues, with project-configurable framework classifications.<br>
         Features include:<br>
@@ -63,7 +63,7 @@
                    implementationClass="com.qvlx.requirements.RequirementsHighlightingAnnotator"/>
 
         <!-- Tool window for requirements traceability -->
-        <toolWindow id="QVLx Trace"
+        <toolWindow id="Requirements Traceability by QVLx Labs"
                     anchor="bottom"
                     icon="/icons/requirements.svg"
                     factoryClass="com.qvlx.requirements.RequirementsToolWindowFactory"/>

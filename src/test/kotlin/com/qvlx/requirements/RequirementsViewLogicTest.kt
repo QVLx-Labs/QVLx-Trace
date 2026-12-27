@@ -76,6 +76,14 @@ class RequirementsViewLogicTest {
                 "com.example.beta.Foo.run(java.lang.String)"
             )
         )
+        assertEquals(
+            -1,
+            RequirementsViewLogic.findExactElementIndex(
+                stableIds,
+                displayNames,
+                "com.example.Missing.run()"
+            )
+        )
     }
 
     @Test
