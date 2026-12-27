@@ -36,7 +36,7 @@ jobs:
           generateEvidenceManifest
       - name: Upload build artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qvlx-trace
           path: |
@@ -47,7 +47,7 @@ jobs:
           if-no-files-found: warn
       - name: Upload verification evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qvlx-trace-verification-evidence
           path: |
