@@ -113,11 +113,7 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
             element.textRange,
             icon,
             { tooltipText },
-            if (resolvedJiraUrls.isNotEmpty()) {
-                JiraUrlNavigationHandler(resolvedJiraUrls)
-            } else {
-                RequirementsTableNavigationHandler(project, elementName)
-            },
+            RequirementsTableNavigationHandler(project, elementName),
             GutterIconRenderer.Alignment.LEFT,
             { tooltipText }
         )
@@ -287,7 +283,7 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
         }
 
         parts.add("━━━━━━━━━━━━━━━━━━━━━━━━")
-        parts.add("Click to open Requirements tool window")
+        parts.add("Click to open QVLx Trace")
 
         return parts.joinToString("\n")
     }

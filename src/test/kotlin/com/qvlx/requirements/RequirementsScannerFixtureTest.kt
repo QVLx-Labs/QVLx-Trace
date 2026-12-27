@@ -3,6 +3,7 @@ package com.qvlx.requirements
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.wm.ToolWindowEP
+import com.intellij.psi.PsiJavaFile
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
@@ -262,6 +263,36 @@ class RequirementsScannerFixtureTest {
             RequirementsToolWindowFactory::class.qualifiedName,
             registration?.factoryClass
         )
+    }
+
+    @Test
+    fun `gutter click always opens QVLx Trace when Jira links are present`() {
+        val file = fixture.addFileToProject(
+            "src/LinkedTrace.java",
+            """
+            import com.qvlx.requirements.Requirements;
+
+            class LinkedTrace {
+                @Requirements(
+                    value = "QVLX-SRS-001",
+                    jiraUrls = "https://qvlx.atlassian.net/browse/KAN-9",
+                    classification = "A"
+                )
+                void linked() {}
+            }
+            """.trimIndent()
+        ) as PsiJavaFile
+        ReadAction.run<RuntimeException> {
+            val identifier = requireNotNull(
+                file.classes.single().methods.single { it.name == "linked" }.nameIdentifier
+            )
+            val marker = requireNotNull(
+                RequirementsLineMarkerProvider().getLineMarkerInfo(identifier)
+            )
+
+            assertTrue(marker.navigationHandler is RequirementsTableNavigationHandler)
+            assertTrue(marker.lineMarkerTooltip?.contains("Click to open QVLx Trace") == true)
+        }
     }
 
     private fun scan(

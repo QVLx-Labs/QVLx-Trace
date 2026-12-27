@@ -1,7 +1,7 @@
 package com.qvlx.requirements;
 
 /**
- * Example class demonstrating the @Requirements annotation usage for DO-178 traceability
+ * Live examples demonstrating {@code @Requirements} annotations and navigation.
  */
 public class Example {
     
@@ -9,10 +9,10 @@ public class Example {
      * Example method with single requirement and Jira link
      */
     @Requirements(
-        value = "REQ-001",
-        jiraUrls = "https://your-jira.atlassian.net/browse/PROJ-123",
-        description = "Implements altitude calculation for flight control system",
-        level = "A"
+        value = "QVLX-SRS-001",
+        jiraUrls = "https://qvlx.atlassian.net/browse/KAN-9",
+        description = "Demonstrates a single requirement linked to the live QVLx Trace Jira baseline",
+        classification = "A"
     )
     public double calculateAltitude(double pressure, double temperature) {
         // Implementation would go here
@@ -23,13 +23,13 @@ public class Example {
      * Example method with multiple requirements and Jira links
      */
     @Requirements(
-        value = {"REQ-002", "REQ-003", "REQ-004"},
+        value = {"QVLX-SRS-004", "QVLX-SRS-005"},
         jiraUrls = {
-            "https://your-jira.atlassian.net/browse/PROJ-124",
-            "https://your-jira.atlassian.net/browse/PROJ-125"
+            "https://qvlx.atlassian.net/browse/KAN-7",
+            "https://qvlx.atlassian.net/browse/KAN-11"
         },
-        description = "Validates sensor data for safety-critical operations",
-        level = "A"
+        description = "Demonstrates multiple requirements with live Jira links",
+        classification = "A"
     )
     public boolean validateSensorData(double[] sensorReadings) {
         // Implementation would go here
@@ -40,10 +40,10 @@ public class Example {
      * Example field with requirement tracking
      */
     @Requirements(
-        value = "REQ-005",
-        jiraUrls = "https://your-jira.atlassian.net/browse/PROJ-126",
-        description = "Maximum allowed altitude in feet",
-        level = "B"
+        value = "QVLX-SRS-002",
+        jiraUrls = "https://qvlx.atlassian.net/browse/KAN-8",
+        description = "Demonstrates requirement tracing on an optionally scanned field",
+        classification = "B"
     )
     private static final double MAX_ALTITUDE = 50000.0;
     
@@ -51,18 +51,21 @@ public class Example {
      * Example class-level requirement
      */
     @Requirements(
-        value = {"REQ-100", "REQ-101"},
-        jiraUrls = "https://your-jira.atlassian.net/browse/PROJ-200",
-        description = "Flight control system core functionality",
-        level = "A"
+        value = {"QVLX-SRS-012", "QVLX-SRS-014"},
+        jiraUrls = {
+            "https://qvlx.atlassian.net/browse/KAN-19",
+            "https://qvlx.atlassian.net/browse/KAN-24"
+        },
+        description = "Demonstrates class-level trace aggregation against live requirements",
+        classification = "A"
     )
     public static class FlightController {
         
         @Requirements(
-            value = "REQ-102",
-            jiraUrls = "https://your-jira.atlassian.net/browse/PROJ-201",
-            description = "Emergency landing procedure",
-            level = "A"
+            value = "QVLX-SRS-020",
+            jiraUrls = "https://qvlx.atlassian.net/browse/KAN-23",
+            description = "Demonstrates a critical trace that opens in the QVLx Trace UI",
+            classification = "A"
         )
         public void initiateEmergencyLanding() {
             // Critical safety implementation
@@ -80,9 +83,9 @@ public class Example {
      * Method with requirements but no Jira link (50% coverage)
      */
     @Requirements(
-        value = "REQ-006",
-        description = "Helper method for calculations",
-        level = "C"
+        value = "QVLX-SRS-006",
+        description = "Intentionally demonstrates a partial trace with no external link",
+        classification = "C"
     )
     public double helperCalculation(double input) {
         return input * 2.0;
@@ -99,10 +102,10 @@ public class Example {
      * Method with different criticality levels for testing
      */
     @Requirements(
-        value = "REQ-007",
-        jiraUrls = "https://your-jira.atlassian.net/browse/PROJ-130",
-        description = "Low priority utility function",
-        level = "E"
+        value = "QVLX-SRS-009",
+        jiraUrls = "https://qvlx.atlassian.net/browse/KAN-5",
+        description = "Demonstrates an E-classification trace with a live Jira link",
+        classification = "E"
     )
     public void utilityFunction() {
         // Low criticality function
@@ -112,10 +115,10 @@ public class Example {
      * Method with criticality D
      */
     @Requirements(
-        value = "REQ-008",
-        jiraUrls = "https://your-jira.atlassian.net/browse/PROJ-131",
-        description = "Minor safety function",
-        level = "D"
+        value = "QVLX-SRS-010",
+        jiraUrls = "https://qvlx.atlassian.net/browse/KAN-14",
+        description = "Demonstrates a D-classification trace with a live Jira link",
+        classification = "D"
     )
     public void minorSafetyCheck() {
         // Minor criticality
@@ -135,9 +138,10 @@ public class Example {
     public static class SensorSystem {
 
         @Requirements(
-            value = "REQ-200",
-            jiraUrls = "https://your-jira.atlassian.net/browse/PROJ-300",
-            level = "B"
+            value = "QVLX-SRS-015",
+            jiraUrls = "https://qvlx.atlassian.net/browse/KAN-17",
+            description = "Demonstrates a fully traced method in an inner class",
+            classification = "B"
         )
         public void readSensor() {
             // Covered method

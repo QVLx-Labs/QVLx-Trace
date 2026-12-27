@@ -8,6 +8,7 @@
 - Added PSI-backed scanner and inspection regression tests, normalized validated Jira URLs, strengthened CSV formula protection, and rejected duplicate JSON object fields.
 - Added platform fixture coverage for settings XML persistence, quick fixes, and tool-window registration.
 - Made verification evidence generation compatible with the Gradle configuration cache.
+- Made gutter clicks consistently open QVLx Trace and updated bundled examples with live KAN Jira links.
 - Added deterministic, versioned JSON evidence exports and a JSON Schema contract for downstream review and CI integration.
 - Added a standalone Gradle/CLI verifier with structural checks, deterministic baseline diffs, and policy-aware exit codes.
 - Added source-preserving inspection quick fixes for requirement IDs, classifications, Jira evidence, and implementation rationales.

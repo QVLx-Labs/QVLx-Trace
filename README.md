@@ -152,9 +152,10 @@ public void applyBrake() { /* implementation */ }
 ## Features in Action
 
 ### 1. Gutter Icons
-When you annotate code with `@Requirements`, a green checkmark icon appears in the gutter:
+When you annotate code with `@Requirements`, a trace badge appears in the gutter:
 - **Hover**: View requirement details in tooltip
-- **Click**: Open Jira URL(s) in browser (shows popup if multiple URLs)
+- **Click**: Open QVLx Trace and focus the matching element in the tool window
+- **Browser navigation**: Click the Jira Links cell in QVLx Trace, or press **Ctrl+L**
 
 ### 2. QVLx Trace Tool Window
 Open via **View > Tool Windows > QVLx Trace** (or bottom toolbar icon)
