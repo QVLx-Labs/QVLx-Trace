@@ -12,7 +12,11 @@ import java.awt.event.MouseEvent
  */
 class RequirementsTableNavigationHandler(
     private val project: Project,
-    private val elementName: String
+    private val elementName: String,
+    private val isTestSource: Boolean,
+    private val isField: Boolean,
+    private val isPrivate: Boolean,
+    private val isProjectSource: Boolean
 ) : GutterIconNavigationHandler<PsiElement> {
 
     override fun navigate(e: MouseEvent?, elt: PsiElement?) {
@@ -25,7 +29,13 @@ class RequirementsTableNavigationHandler(
             toolWindow.activate {
                 // Get the tool window content instance and navigate to the specific entry
                 val toolWindowContent = RequirementsToolWindowFactory.getInstance(project)
-                toolWindowContent?.navigateToEntry(elementName)
+                toolWindowContent?.navigateToEntry(
+                    elementName,
+                    includeTests = isTestSource,
+                    includeFields = isField,
+                    includePrivate = isPrivate,
+                    isProjectSource = isProjectSource
+                )
             }
         }
     }

@@ -87,6 +87,63 @@ class RequirementsViewLogicTest {
     }
 
     @Test
+    fun `external source navigation preserves the existing no-op behavior`() {
+        assertEquals(
+            RequirementsViewLogic.NavigationDisposition.IGNORE,
+            RequirementsViewLogic.navigationDisposition(
+                isProjectSource = false,
+                isScanned = false,
+                isVisible = false,
+                refreshAttempted = false
+            )
+        )
+    }
+
+    @Test
+    fun `project navigation refreshes once before reporting a missing row`() {
+        assertEquals(
+            RequirementsViewLogic.NavigationDisposition.REFRESH,
+            RequirementsViewLogic.navigationDisposition(
+                isProjectSource = true,
+                isScanned = false,
+                isVisible = false,
+                refreshAttempted = false
+            )
+        )
+        assertEquals(
+            RequirementsViewLogic.NavigationDisposition.NOT_FOUND,
+            RequirementsViewLogic.navigationDisposition(
+                isProjectSource = true,
+                isScanned = false,
+                isVisible = false,
+                refreshAttempted = true
+            )
+        )
+    }
+
+    @Test
+    fun `project navigation distinguishes visible and filtered rows`() {
+        assertEquals(
+            RequirementsViewLogic.NavigationDisposition.SELECT,
+            RequirementsViewLogic.navigationDisposition(
+                isProjectSource = true,
+                isScanned = true,
+                isVisible = true,
+                refreshAttempted = false
+            )
+        )
+        assertEquals(
+            RequirementsViewLogic.NavigationDisposition.RESET_FILTERS_AND_SELECT,
+            RequirementsViewLogic.navigationDisposition(
+                isProjectSource = true,
+                isScanned = true,
+                isVisible = false,
+                refreshAttempted = false
+            )
+        )
+    }
+
+    @Test
     fun `all published annotation package names remain supported`() {
         assertTrue(RequirementsAnnotationApi.supportedFqns.contains(
             "com.qvlx.requirements.Requirements"

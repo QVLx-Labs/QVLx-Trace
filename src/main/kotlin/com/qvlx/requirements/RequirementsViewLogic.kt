@@ -10,6 +10,14 @@ object RequirementsViewLogic {
         override fun toString(): String = displayName
     }
 
+    enum class NavigationDisposition {
+        IGNORE,
+        SELECT,
+        RESET_FILTERS_AND_SELECT,
+        REFRESH,
+        NOT_FOUND
+    }
+
     fun classificationOptions(
         classificationName: String,
         labels: List<String>
@@ -61,6 +69,19 @@ object RequirementsViewLogic {
         requestedId: String
     ): Int = stableIds.indexOfFirst { it == requestedId }.takeIf { it >= 0 }
         ?: displayNames.indexOfFirst { it == requestedId }
+
+    fun navigationDisposition(
+        isProjectSource: Boolean,
+        isScanned: Boolean,
+        isVisible: Boolean,
+        refreshAttempted: Boolean
+    ): NavigationDisposition = when {
+        !isProjectSource -> NavigationDisposition.IGNORE
+        isVisible -> NavigationDisposition.SELECT
+        isScanned -> NavigationDisposition.RESET_FILTERS_AND_SELECT
+        !refreshAttempted -> NavigationDisposition.REFRESH
+        else -> NavigationDisposition.NOT_FOUND
+    }
 
     fun mayUseAnalysis(scanInProgress: Boolean, hasAnalysis: Boolean): Boolean =
         !scanInProgress && hasAnalysis

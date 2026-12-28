@@ -3,6 +3,8 @@ package com.qvlx.requirements
 import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.codeInsight.daemon.LineMarkerProvider
 import com.intellij.openapi.editor.markup.GutterIconRenderer
+import com.intellij.openapi.roots.ProjectFileIndex
+import com.intellij.openapi.roots.TestSourcesFilter
 import com.intellij.psi.*
 
 /**
@@ -107,13 +109,26 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
 
         // Get project for navigation
         val project = element.project
+        val isTestSource = parent.containingFile?.virtualFile?.let {
+            TestSourcesFilter.isTestSources(it, project)
+        } == true
+        val isProjectSource = parent.containingFile?.virtualFile?.let {
+            it.isValid && ProjectFileIndex.getInstance(project).isInContent(it)
+        } == true
 
         return LineMarkerInfo(
             element,
             element.textRange,
             icon,
             { tooltipText },
-            RequirementsTableNavigationHandler(project, elementName),
+            RequirementsTableNavigationHandler(
+                project,
+                elementName,
+                isTestSource,
+                parent is PsiField,
+                parent.hasModifierProperty(PsiModifier.PRIVATE),
+                isProjectSource
+            ),
             GutterIconRenderer.Alignment.LEFT,
             { tooltipText }
         )

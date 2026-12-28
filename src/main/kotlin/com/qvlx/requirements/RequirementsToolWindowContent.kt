@@ -79,6 +79,8 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
     private var lastUpdatedAt: java.time.Instant? = null
     private var disposed = false
     private var lastRefreshFailed = false
+    private var pendingEntryNavigation: EntryNavigationRequest? = null
+    private var pendingNavigationRefreshAttempted = false
     @Volatile private var relevantVfsBatch = false
     private val autoRefreshAlarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
     private val scanStatus = JLabel("Not scanned")
@@ -86,6 +88,14 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
     private val exportJsonButton = JButton("Export JSON")
     private val baselineButton = JButton("Capture baseline")
     private val ciEvidencePanel = CiEvidencePanel(project) { exportReport(json = true) }
+
+    private data class EntryNavigationRequest(
+        val elementName: String,
+        val includeTests: Boolean,
+        val includeFields: Boolean,
+        val includePrivate: Boolean,
+        val isProjectSource: Boolean
+    )
 
     // Search and filter components
     private val searchField = JTextField(20)
@@ -780,6 +790,7 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
             lastRefreshFailed = false
             setAnalysisActionsEnabled(true)
             updateScanStatus()
+            continuePendingEntryNavigation()
         }
 
         if (RequirementsScanLifecycle.isPending(scanLifecycle)) {
@@ -1092,6 +1103,7 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
         ciEvidencePanel.dispose()
         navigationHighlighter?.dispose()
         navigationHighlighter = null
+        pendingEntryNavigation = null
         RequirementsToolWindowFactory.clearInstance(project, this)
     }
 
@@ -1099,38 +1111,124 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
      * Navigate to a specific entry in the table by element name
      * Called from gutter icon click handler
      */
-    fun navigateToEntry(elementName: String) {
+    fun navigateToEntry(
+        elementName: String,
+        includeTests: Boolean = false,
+        includeFields: Boolean = false,
+        includePrivate: Boolean = false,
+        isProjectSource: Boolean = true
+    ) {
         ApplicationManager.getApplication().invokeLater {
-            var modelIndex = RequirementsViewLogic.findExactElementIndex(
-                filteredEntries.map { it.fullyQualifiedName },
-                filteredEntries.map { it.elementName },
-                elementName
+            pendingEntryNavigation = EntryNavigationRequest(
+                elementName,
+                includeTests,
+                includeFields,
+                includePrivate,
+                isProjectSource
             )
-            if (modelIndex < 0) {
-                searchField.text = ""
-                coverageFilter.selectedIndex = 0
-                if (criticalityFilter.itemCount > 0) {
-                    criticalityFilter.selectedIndex = 0
-                }
-                attentionOnly.isSelected = false
-                applyFilters()
-                modelIndex = RequirementsViewLogic.findExactElementIndex(
-                    filteredEntries.map { it.fullyQualifiedName },
-                    filteredEntries.map { it.elementName },
-                    elementName
-                )
+            pendingNavigationRefreshAttempted = false
+            workspaceTabs.selectedIndex = 0
+            continuePendingEntryNavigation()
+        }
+    }
+
+    private fun continuePendingEntryNavigation() {
+        val request = pendingEntryNavigation ?: return
+        if (!request.isProjectSource) {
+            pendingEntryNavigation = null
+            return
+        }
+        if (scanInProgress) return
+
+        var scopeChanged = false
+        if (request.includePrivate && !includePrivate.isSelected) {
+            includePrivate.isSelected = true
+            scopeChanged = true
+        }
+        if (request.includeTests && !includeTests.isSelected) {
+            includeTests.isSelected = true
+            scopeChanged = true
+        }
+        if (request.includeFields && !includeFields.isSelected) {
+            includeFields.isSelected = true
+            scopeChanged = true
+        }
+        if (scopeChanged) {
+            pendingNavigationRefreshAttempted = true
+            refreshRequirementsTable()
+            return
+        }
+
+        val scannedIds = entries.map { it.fullyQualifiedName }
+        val visibleIds = filteredEntries.map { it.fullyQualifiedName }
+        val disposition = RequirementsViewLogic.navigationDisposition(
+            isProjectSource = request.isProjectSource,
+            isScanned = RequirementsViewLogic.findExactElementIndex(
+                scannedIds,
+                entries.map { it.elementName },
+                request.elementName
+            ) >= 0,
+            isVisible = RequirementsViewLogic.findExactElementIndex(
+                visibleIds,
+                filteredEntries.map { it.elementName },
+                request.elementName
+            ) >= 0,
+            refreshAttempted = pendingNavigationRefreshAttempted
+        )
+        when (disposition) {
+            RequirementsViewLogic.NavigationDisposition.IGNORE -> {
+                pendingEntryNavigation = null
+                return
             }
+            RequirementsViewLogic.NavigationDisposition.RESET_FILTERS_AND_SELECT ->
+                clearFiltersForNavigation()
+            RequirementsViewLogic.NavigationDisposition.REFRESH -> {
+                pendingNavigationRefreshAttempted = true
+                refreshRequirementsTable()
+                return
+            }
+            RequirementsViewLogic.NavigationDisposition.NOT_FOUND -> {
+                pendingEntryNavigation = null
+                com.intellij.openapi.ui.Messages.showWarningDialog(
+                    project,
+                    "The source element ${request.elementName} is not available in the refreshed traceability scan.",
+                    "Source Element Not Found"
+                )
+                return
+            }
+            RequirementsViewLogic.NavigationDisposition.SELECT -> Unit
+        }
+
+        val modelIndex = RequirementsViewLogic.findExactElementIndex(
+            filteredEntries.map { it.fullyQualifiedName },
+            filteredEntries.map { it.elementName },
+            request.elementName
+        )
+        if (modelIndex >= 0) {
             val viewIndex = RequirementsViewLogic.viewRowForModel(
                 modelIndex,
                 table::convertRowIndexToView
             )
 
             if (viewIndex != null) {
-                // Select and scroll to the row
-                table.setRowSelectionInterval(viewIndex, viewIndex)
+                workspaceTabs.selectedIndex = 0
+                table.changeSelection(viewIndex, 0, false, false)
                 table.scrollRectToVisible(table.getCellRect(viewIndex, 0, true))
+                table.requestFocusInWindow()
+                table.repaint()
+                pendingEntryNavigation = null
             }
         }
+    }
+
+    private fun clearFiltersForNavigation() {
+        searchField.text = ""
+        coverageFilter.selectedIndex = 0
+        if (criticalityFilter.itemCount > 0) {
+            criticalityFilter.selectedIndex = 0
+        }
+        attentionOnly.isSelected = false
+        applyFilters()
     }
 
     private fun attentionFor(entry: RequirementsScanner.CodeElementInfo): String? {

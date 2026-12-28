@@ -5,6 +5,14 @@
 - Restored the stable plugin ID for alpha.1 upgrade compatibility, added the
   QVLx Labs website link to the plugin description, and clarified tool-window
   branding versus workspace content.
+- Routed every gutter marker through the traceability table, including private
+  fields and test sources, with bounded refresh and no false warning for JDK or
+  library sources.
+
+## 0.1.0-alpha.3
+
+- Restored reliable gutter-row navigation across linked, private, field, test,
+  filtered, external, and refreshed scan targets.
 
 ## 0.1.0-alpha.2
 
