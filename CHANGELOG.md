@@ -8,6 +8,12 @@
 - Routed every gutter marker through the traceability table, including private
   fields and test sources, with bounded refresh and no false warning for JDK or
   library sources.
+- Added source navigation from imported CI evidence to artifact paths and lines.
+
+## 0.1.0-alpha.4
+
+- Added imported CI evidence source navigation and retained the reliable gutter
+  table-navigation fixes from alpha.3.
 
 ## 0.1.0-alpha.3
 
