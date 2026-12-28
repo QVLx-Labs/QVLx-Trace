@@ -50,10 +50,18 @@ class RequirementsCoverageIcon(
         fun badgeLabel(criticality: RequirementsCoverageCalculator.CriticalityLevel): String {
             if (criticality.state == RequirementsCoverageCalculator.ClassificationState.MISSING) return "?"
             if (criticality.state == RequirementsCoverageCalculator.ClassificationState.INVALID) return "!"
-            val label = criticality.label.trim()
-            if (label.length <= 2) return label
+            val label = criticality.baseLabel.trim()
             val suffix = label.substringAfterLast(' ', label)
-            return if (suffix.length <= 2) suffix else suffix.take(1)
+            ROMAN.indexOf(suffix.uppercase()).takeIf { it >= 0 }?.let { return (it + 1).toString() }
+            if (label.length <= 2) return label
+            return when {
+                suffix.length <= 2 -> suffix
+                suffix.last().isDigit() -> suffix.takeLastWhile(Char::isDigit).takeLast(2)
+                else -> suffix.take(1)
+            }
         }
+
+        /** Roman numerals render as digits so "III" fits the badge and differs from "I" (MIL-STD-882E numbering). */
+        private val ROMAN = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X")
     }
 }

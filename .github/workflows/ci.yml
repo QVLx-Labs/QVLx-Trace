@@ -34,6 +34,9 @@ jobs:
           buildPlugin
           packageExamples
           generateEvidenceManifest
+      - name: Test Rust trace marker crate and example
+        shell: pwsh
+        run: cargo test --manifest-path rust/Cargo.toml --workspace --locked
       - name: Upload build artifacts
         if: always()
         uses: actions/upload-artifact@v4

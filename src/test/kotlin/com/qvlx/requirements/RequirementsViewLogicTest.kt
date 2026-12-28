@@ -30,6 +30,10 @@ class RequirementsViewLogicTest {
 
         assertEquals("SIL 4", options[1].toString())
         assertEquals("SIL 3", options[2].toString())
+        assertEquals(
+            "AL1",
+            RequirementsViewLogic.classificationOptions("Assurance level (AL)", listOf("AL1"))[1].toString()
+        )
     }
 
     @Test

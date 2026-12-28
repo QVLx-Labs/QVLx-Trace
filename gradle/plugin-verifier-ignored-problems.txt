@@ -1,0 +1,10 @@
+// Plugin Verifier problems to ignore. Format: <plugin id>:<short-description regexp>.
+//
+// The Java inspection, gutter provider, annotator, and scanner are registered only by
+// META-INF/qvlx-java.xml, which the IDE loads only when com.intellij.modules.java is
+// present. In IDEs without Java, such as RustRover, those classes are never loaded, so
+// their references to Java plugin classes are expected. Keep this list limited to the
+// Java plugin classes used by that optional module; core and Rust code must not use them.
+com.qvlx.requirements.traceability:access to unresolved class com\.intellij\.codeInspection\.AbstractBaseJavaLocalInspectionTool
+com.qvlx.requirements.traceability:access to unresolved class com\.intellij\.psi\.(JavaElementVisitor|JavaPsiFacade|PsiAnnotation|PsiAnnotationMemberValue|PsiAnnotationParameterList|PsiArrayInitializerMemberValue|PsiClass|PsiConstantEvaluationHelper|PsiElementFactory|PsiField|PsiIdentifier|PsiMethod|PsiModifierList|PsiModifierListOwner|PsiNameValuePair|PsiParameter|PsiParameterList|PsiType)
+com.qvlx.requirements.traceability:access to unresolved class com\.intellij\.psi\.search\.searches\.AllClassesSearch

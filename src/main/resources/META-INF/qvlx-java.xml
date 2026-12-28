@@ -1,0 +1,24 @@
+<!-- Java support. Loaded only when the IDE provides com.intellij.modules.java. -->
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- Requirements annotation inspection -->
+        <localInspection language="JAVA"
+                         displayName="Requirements Annotation Validation"
+                         groupName="QVLx Trace"
+                         enabledByDefault="true"
+                         level="WARNING"
+                         implementationClass="com.qvlx.requirements.RequirementsAnnotationInspection"/>
+
+        <!-- Line marker provider for gutter icons -->
+        <codeInsight.lineMarkerProvider language="JAVA"
+                                        implementationClass="com.qvlx.requirements.RequirementsLineMarkerProvider"/>
+
+        <!-- Annotator for background highlighting -->
+        <annotator language="JAVA"
+                   implementationClass="com.qvlx.requirements.RequirementsHighlightingAnnotator"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.qvlx.requirements">
+        <traceSourceScanner implementation="com.qvlx.requirements.JavaRequirementsScanner"/>
+    </extensions>
+</idea-plugin>

@@ -20,7 +20,8 @@ object RequirementsCoverageCalculator {
         val color: Color,
         val description: String,
         val rank: Int,
-        val state: ClassificationState = ClassificationState.VALID
+        val state: ClassificationState = ClassificationState.VALID,
+        val baseLabel: String = label
     ) {
         val isValid: Boolean
             get() = state == ClassificationState.VALID
@@ -52,7 +53,8 @@ object RequirementsCoverageCalculator {
                         classification.color,
                         classification.description,
                         classification.rank,
-                        ClassificationState.VALID
+                        ClassificationState.VALID,
+                        classification.baseLabel
                     )
                 }
             }

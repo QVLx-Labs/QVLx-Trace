@@ -1,0 +1,15 @@
+[package]
+name = "qvlx-trace"
+version = "0.1.0-alpha.5"
+edition = "2021"
+rust-version = "1.56"
+description = "Compile-time-checked #[requirements(...)] trace markers for the QVLx Trace IDE plugin"
+license = "Apache-2.0"
+repository = "https://github.com/QVLx-Labs/QVLx-Trace"
+readme = "README.md"
+keywords = ["traceability", "requirements", "do-178c", "jira"]
+categories = ["development-tools"]
+publish = false
+
+[lib]
+proc-macro = true

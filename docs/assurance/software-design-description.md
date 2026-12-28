@@ -21,7 +21,8 @@ UI presentation details and JetBrains internals are not exhaustively specified.
 
 ## Inputs and outputs
 
-`@Requirements` source plus project state enter through Java PSI and settings.
+`@Requirements` source plus project state enter through Java PSI and settings;
+Rust markers enter as Rust source text through the platform file index.
 Outputs are `TraceArtifact` analyses, matrix/review UI, CSV/JSON, local
 baselines, and verifier results. The schema is the portable output boundary.
 
@@ -33,18 +34,21 @@ baselines, and verifier results. The schema is the portable output boundary.
 | Annotation API recognition | Recognizes current/legacy fully qualified names | PSI annotations |
 | Settings/profiles | Stores project policy, taxonomy, Jira base URL, baseline context | Project persistent state |
 | Scanner | Finds in-scope classes/methods/optional fields and builds source elements | PSI search and `ScanConfig` |
+| Source scanner extensions | Language-specific scanners merged by the language-neutral scanner façade | `TraceSourceScanner` extension point |
+| Rust scanner and editor support | Lexically parses Rust items and markers; provides gutter, highlighting, and inspection | `RustTraceParser`; `qvlx-rust.xml` |
+| Rust marker crate | Checks `#[requirements(...)]` arguments at compile time; returns items unchanged | `rust/qvlx-trace` proc-macro attribute |
 | Coverage/view logic | Derives advisory states and filter/navigation decisions | UI and `CodeElementInfo` |
 | Trace model | Builds matrix, issues, orphans, links, and conflicts | `TraceArtifact` / `TraceAnalysis` |
 | Report builder | Produces deterministic CSV and JSON | `TraceReportContext` and schema |
 | Scan lifecycle | Coalesces generations and rejects stale results | request/start/accept/finish state |
 | Baseline | Fingerprints, encodes, signs, verifies, and compares | `TraceBaselineEntry` and local key |
 | Verifier | Strictly reads, validates, diffs, and renders JSON evidence | Path or model, exit code |
-| IntelliJ extension wiring | Registers inspection, settings, gutter provider, annotator, tool window | `plugin.xml` |
+| IntelliJ extension wiring | Registers settings and tool window in the core descriptor; Java and Rust inspections, gutter providers, annotators, and scanners in optional descriptors | `plugin.xml`; `qvlx-java.xml`; `qvlx-rust.xml` |
 
 ## Data and control flow
 
 1. A scan request is generation-numbered and waits for IntelliJ smart mode.
-2. A read action scans current Java PSI with the selected scope.
+2. A read action runs each registered source scanner (Java PSI, Rust source) with the selected scope.
 3. Scan entries are converted to stable trace artifacts.
 4. Policy analysis creates matrix rows, issues, and review priorities.
 5. UI filtering selects displayed artifacts while retaining project-wide reverse
@@ -56,7 +60,9 @@ baselines, and verifier results. The schema is the portable output boundary.
 
 ## Design constraints
 
-- Java/IntelliJ only; UI is not a target-runtime service.
+- Java and Rust on IntelliJ-platform IDEs only; UI is not a target-runtime service.
+- Rust support depends only on platform APIs and source text, not on Rust
+  plugin PSI, so markers are read without macro expansion or `cfg` evaluation.
 - URL resolution accepts configured/explicit HTTPS Jira paths only.
 - Full-project matrix can reference artifacts omitted from a filtered JSON
   artifact list by design.

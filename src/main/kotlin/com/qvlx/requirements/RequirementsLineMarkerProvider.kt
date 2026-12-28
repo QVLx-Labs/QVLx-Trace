@@ -100,10 +100,10 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
                 val signature = parent.parameterList.parameters.joinToString(",", "(", ")") {
                     it.type.canonicalText
                 }
-                "${parent.containingClass?.qualifiedName}.${parent.name}$signature"
+                "${parent.containingClass?.let(JavaTraceNaming::className)}.${parent.name}$signature"
             }
-            is PsiClass -> parent.qualifiedName ?: parent.name ?: "Unknown"
-            is PsiField -> "${parent.containingClass?.qualifiedName}.${parent.name}"
+            is PsiClass -> JavaTraceNaming.className(parent)
+            is PsiField -> "${parent.containingClass?.let(JavaTraceNaming::className)}.${parent.name}"
             else -> "Unknown"
         }
 

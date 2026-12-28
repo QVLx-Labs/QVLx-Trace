@@ -1,5 +1,6 @@
 import com.qvlx.build.GenerateEvidenceManifestTask
 import com.qvlx.build.RunEvidenceJavaTask
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 
 plugins {
     id("java")
@@ -56,15 +57,32 @@ intellijPlatform {
         }
 
         changeNotes = """
-            QVLx Trace identity, configuration-cache-safe verification evidence,
-            PSI-backed scanner and quick-fix coverage, stricter JSON and CSV handling,
-            and normalized Jira requirement links.
+            RustRover support: #[requirements(...)] and doc-comment trace markers for Rust
+            functions, methods, types, traits, constants, and statics, with gutter coverage,
+            marker inspection, and the QVLx Trace matrix. Java support is now an optional
+            module, so the plugin installs in IDEs without Java.
         """.trimIndent()
     }
 
     pluginVerification {
         ides {
             create("IC", "2025.1.4.1")
+            create(IntelliJPlatformType.RustRover, providers.gradleProperty("rustRoverVersion"))
+        }
+        ignoredProblemsFile = layout.projectDirectory.file("gradle/plugin-verifier-ignored-problems.txt")
+    }
+}
+
+intellijPlatformTesting {
+    runIde {
+        register("runRustRover") {
+            val localRustRover = providers.gradleProperty("rustRoverPath")
+            if (localRustRover.isPresent) {
+                localPath = file(localRustRover.get())
+            } else {
+                type = IntelliJPlatformType.RustRover
+                version = providers.gradleProperty("rustRoverVersion")
+            }
         }
     }
 }
@@ -255,6 +273,10 @@ val packageExamples by tasks.registering(Zip::class) {
     }
     from("examples/src") {
         into("examples/src")
+    }
+    from("rust") {
+        into("rust")
+        exclude("target/**")
     }
     dependsOn(":examples:compileJava")
 }

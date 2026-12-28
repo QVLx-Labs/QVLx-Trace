@@ -1,0 +1,22 @@
+<!-- Rust support. Loaded only when the JetBrains Rust plugin is present (RustRover, or IntelliJ IDEA/CLion with Rust). -->
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <localInspection language="Rust"
+                         shortName="RustRequirementsMarker"
+                         displayName="Rust requirements marker validation"
+                         groupName="QVLx Trace"
+                         enabledByDefault="true"
+                         level="WARNING"
+                         implementationClass="com.qvlx.requirements.RustRequirementsMarkerInspection"/>
+
+        <codeInsight.lineMarkerProvider language="Rust"
+                                        implementationClass="com.qvlx.requirements.RustRequirementsLineMarkerProvider"/>
+
+        <annotator language="Rust"
+                   implementationClass="com.qvlx.requirements.RustRequirementsHighlightingAnnotator"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.qvlx.requirements">
+        <traceSourceScanner implementation="com.qvlx.requirements.RustRequirementsScanner"/>
+    </extensions>
+</idea-plugin>

@@ -67,7 +67,7 @@ class RequirementsAnnotationInspection : AbstractBaseJavaLocalInspectionTool() {
                     val fixes = profile.classifications.firstOrNull()?.let { first ->
                         arrayOf<LocalQuickFix>(
                             SetAnnotationAttributeFix(
-                                "Add ${profile.classificationName.lowercase()} '${first.label}'",
+                                RequirementsAnnotationQuickFixLogic.addClassificationFixName(profile, first.label),
                                 "classification",
                                 listOf(first.label),
                                 modernizeLegacyLevel = usesLegacyLevel
@@ -76,7 +76,7 @@ class RequirementsAnnotationInspection : AbstractBaseJavaLocalInspectionTool() {
                     } ?: emptyArray()
                     holder.registerProblem(
                         annotation,
-                        "A ${profile.classificationName.lowercase()} is required by the active project evidence policy",
+                        RequirementsAnnotationQuickFixLogic.classificationRequiredMessage(profile),
                         ProblemHighlightType.ERROR,
                         *fixes
                     )
@@ -97,14 +97,14 @@ class RequirementsAnnotationInspection : AbstractBaseJavaLocalInspectionTool() {
                             .toTypedArray()
                         holder.registerProblem(
                             annotation,
-                            "Classification '$level' is not defined for ${profile.displayName}. Valid values: ${profile.classifications.joinToString { it.label }.ifBlank { "configure custom classifications in Settings | Tools | ${QvlxBrand.PRODUCT}" }}",
+                            RequirementsAnnotationQuickFixLogic.undefinedClassificationMessage(profile, level),
                             ProblemHighlightType.ERROR,
                             *fixes
                         )
                     } else if (canonical != level) {
                         holder.registerProblem(
                             annotation,
-                            "Use the canonical ${profile.classificationName.lowercase()} '$canonical' instead of '$level'",
+                            RequirementsAnnotationQuickFixLogic.canonicalClassificationMessage(profile, canonical, level),
                             ProblemHighlightType.WARNING,
                             SetAnnotationAttributeFix(
                                 "Canonicalize classification to '$canonical'",
@@ -198,6 +198,31 @@ internal object RequirementsAnnotationQuickFixLogic {
         } else {
             profile.classifications.map { it.label }
         }
+    }
+
+    fun classificationRequiredMessage(profile: ComplianceFrameworks.Profile): String =
+        profile.classificationTermWithArticle.replaceFirstChar(Char::uppercaseChar) +
+            " is required by the active project evidence policy"
+
+    fun addClassificationFixName(profile: ComplianceFrameworks.Profile, label: String): String =
+        "Add ${profile.classificationTerm} '$label'"
+
+    fun canonicalClassificationMessage(profile: ComplianceFrameworks.Profile, canonical: String, value: String): String =
+        "Use the canonical ${profile.classificationTerm} '$canonical' instead of '$value'"
+
+    fun undefinedClassificationMessage(profile: ComplianceFrameworks.Profile, value: String): String {
+        val settingsPath = "Settings | Tools | ${QvlxBrand.PRODUCT}"
+        val valid = profile.classifications.joinToString { it.label }
+            .ifBlank { "configure custom classifications in $settingsPath" } +
+            if (profile.asilDecomposition) ", or a decomposition such as ASIL B(D) or QM(D)" else ""
+        val others = ComplianceFrameworks.frameworksDefining(value, profile).map { it.displayName }
+        val hint = when (others.size) {
+            0 -> ""
+            1 -> ". '$value' is defined by ${others.single()}; if that framework applies, select it in $settingsPath"
+            else -> ". '$value' is defined by ${others.dropLast(1).joinToString()} and ${others.last()}; " +
+                "if one of them applies, select it in $settingsPath"
+        }
+        return "Classification '$value' is not defined for ${profile.displayName}. Valid values: $valid$hint"
     }
 
     fun hasJiraIssueKey(requirementIds: List<String>): Boolean =

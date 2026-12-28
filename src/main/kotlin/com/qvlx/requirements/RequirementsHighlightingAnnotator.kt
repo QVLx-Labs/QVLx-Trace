@@ -5,9 +5,6 @@ import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.editor.markup.TextAttributes
 import com.intellij.psi.*
-import com.intellij.ui.JBColor
-import java.awt.Color
-import java.awt.Font
 
 /**
  * Highlights code elements that have @Requirements annotations
@@ -15,11 +12,7 @@ import java.awt.Font
 class RequirementsHighlightingAnnotator : Annotator {
 
     companion object {
-        val REQUIREMENTS_BACKGROUND = JBColor(
-            Color(232, 255, 232),  // Light green for light theme
-            Color(40, 55, 40)       // Dark green for dark theme
-        )
-
+        val REQUIREMENTS_BACKGROUND = RequirementsHighlightStyle.REQUIREMENTS_BACKGROUND
     }
 
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {

@@ -24,6 +24,11 @@ object CiEvidenceNavigation {
                     "Java-style stable ID '$kind' is not supported for external report navigation; " +
                         "PSI symbols are not resolved."
                 )
+            } else if (kind in RUST_SYMBOL_KINDS) {
+                ArtifactStableId.Unsupported(
+                    "Rust symbol stable ID '$kind' is not supported for external report navigation; " +
+                        "symbols are not resolved. Open the item from the Trace Workspace instead."
+                )
             } else {
                 ArtifactStableId.Unsupported(
                     "Stable ID format is unsupported; expected " +
@@ -117,4 +122,5 @@ object CiEvidenceNavigation {
         "Method",
         "Package"
     )
+    private val RUST_SYMBOL_KINDS = RustTraceParser.ItemKind.entries.map { it.elementType }.toSet() - JAVA_STYLE_KINDS
 }

@@ -4,6 +4,8 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.wm.ToolWindowEP
 import com.intellij.psi.PsiJavaFile
+import com.intellij.psi.PsiMethod
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory
@@ -97,6 +99,11 @@ class RequirementsScannerFixtureTest {
         )
         assertEquals("A", run.level)
         assertEquals("Implements the reviewed control requirement", run.description)
+        ReadAction.run<RuntimeException> {
+            val range = requireNotNull(RequirementsScanner.liveNavigationRange(run))
+            assertEquals(run.psiElement.textRange, range)
+            assertTrue(range.substring(run.psiElement.containingFile.text).startsWith("@Requirements("))
+        }
         assertFalse(defaultScan.any { it.elementName == "FlightController.hidden()" })
         assertFalse(defaultScan.any { it.elementName == "FlightController.state" })
 
@@ -293,6 +300,62 @@ class RequirementsScannerFixtureTest {
             assertTrue(marker.navigationHandler is RequirementsTableNavigationHandler)
             assertTrue(marker.lineMarkerTooltip?.contains("Click to open QVLx Trace") == true)
         }
+    }
+
+    @Test
+    fun `local and anonymous classes use javac binary names in scans and gutters`() {
+        val file = fixture.addFileToProject(
+            "src/com/qvlx/demo/LocalProbe.java",
+            """
+            package com.qvlx.demo;
+
+            import com.qvlx.requirements.Requirements;
+
+            public class LocalProbe {
+                public void outer() {
+                    Runnable first = new Runnable() {
+                        @Requirements("QVLX-SRS-042")
+                        public void run() {}
+                    };
+                    class Local {
+                        @Requirements("QVLX-SRS-040")
+                        public int local() { return 5; }
+                    }
+                    Runnable second = new Runnable() {
+                        public void run() {
+                            Runnable nested = new Runnable() { public void run() {} };
+                        }
+                    };
+                }
+            }
+            """.trimIndent()
+        )
+        val rows = scan().filter { it.fullyQualifiedName.startsWith("com.qvlx.demo.") }.associateBy { it.fullyQualifiedName }
+
+        assertEquals(
+            setOf(
+                "com.qvlx.demo.LocalProbe", "com.qvlx.demo.LocalProbe.outer()",
+                "com.qvlx.demo.LocalProbe\$1.run()", "com.qvlx.demo.LocalProbe\$1Local",
+                "com.qvlx.demo.LocalProbe\$1Local.local()", "com.qvlx.demo.LocalProbe\$2.run()",
+                "com.qvlx.demo.LocalProbe\$2\$1.run()"
+            ),
+            rows.keys
+        )
+        val anonymous = rows.getValue("com.qvlx.demo.LocalProbe\$1.run()")
+        assertEquals(listOf("QVLX-SRS-042"), anonymous.requirementIds)
+        assertEquals("LocalProbe\$1.run()", anonymous.elementName)
+        assertEquals("com.qvlx.demo.LocalProbe\$1", anonymous.parentClassName)
+        assertEquals(listOf("QVLX-SRS-040"), rows.getValue("com.qvlx.demo.LocalProbe\$1Local.local()").requirementIds)
+
+        val gutterTargets = ReadAction.compute<List<String>, RuntimeException> {
+            PsiTreeUtil.findChildrenOfType(file, PsiMethod::class.java).map { method ->
+                val marker = requireNotNull(RequirementsLineMarkerProvider().getLineMarkerInfo(requireNotNull(method.nameIdentifier)))
+                val handler = marker.navigationHandler as RequirementsTableNavigationHandler
+                handler.javaClass.getDeclaredField("elementName").apply { isAccessible = true }.get(handler) as String
+            }
+        }
+        assertEquals(5, gutterTargets.size)
+        assertTrue(rows.keys.containsAll(gutterTargets), gutterTargets.toString())
     }
 
     private fun scan(

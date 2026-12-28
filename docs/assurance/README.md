@@ -18,11 +18,12 @@ or completed project-specific evidence.
 
 ## Scope
 
-The package covers the Java/IntelliJ plugin, annotation API, CSV/JSON exports,
-and standalone trace-evidence verifier in this repository. It does not cover
-airborne, spaceflight, medical, automotive, rail, or other target runtime
-software. Java 21 and IntelliJ IDEA 2025.1.4.1 are the evidenced development
-platforms; all other target environments are out of scope.
+The package covers the Java/Rust IntelliJ-platform plugin, annotation API, Rust
+marker crate, CSV/JSON exports, and standalone trace-evidence verifier in this
+repository. It does not cover airborne, spaceflight, medical, automotive, rail,
+or other target runtime software. Java 21, IntelliJ IDEA 2025.1.4.1, and
+RustRover 2025.1.6 are the evidenced development platforms; all other target
+environments are out of scope.
 
 ## Roles
 

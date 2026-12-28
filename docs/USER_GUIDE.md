@@ -14,25 +14,28 @@ use the IntelliJ plugin.
 
 The plugin ZIP is the only distributable file needed for installation. To trace
 your own Java code, your project must additionally expose the `Requirements`
-annotation on its compile path as described below.
+annotation on its compile path as described below. Rust code needs either the
+`qvlx-trace` crate or the dependency-free doc-comment marker.
 
 ## Requirements
 
 - IntelliJ IDEA 2025.1.4.1, the verified host; later IDE versions require
   compatibility verification
-- A Java project
+- For Rust: RustRover 2025.1.6, the verified Rust host, or IntelliJ IDEA with
+  the Rust plugin
+- A Java project, or a Rust project with a `Cargo.toml`
 - GitHub/Jira access only when you want to open external requirement links
 
-QVLx Trace analyzes Java source locally. It does not contact Jira to fetch
-requirement content, credentials, status, or descriptions.
+QVLx Trace analyzes Java and Rust source locally. It does not contact Jira to
+fetch requirement content, credentials, status, or descriptions.
 
 ## Install
 
 1. Download `qvlx-trace-0.1.0-alpha.2.zip`.
-2. In IntelliJ IDEA, open **Settings | Plugins**.
+2. In IntelliJ IDEA or RustRover, open **Settings | Plugins**.
 3. Select the gear icon, then **Install Plugin from Disk...**.
 4. Select the downloaded ZIP without extracting it.
-5. Restart IntelliJ IDEA when prompted.
+5. Restart the IDE when prompted.
 6. Confirm **View | Tool Windows | Requirements Traceability by QVLx Labs**
    is available.
 
@@ -58,7 +61,8 @@ QVLx Trace repository into the same package in your project.
 
 Open **Settings | Tools | QVLx Trace**.
 
-1. Select the approved framework profile.
+1. Select the approved framework profile. A project uses one framework; the
+   settings page lists its labels and the other spellings it accepts.
 2. Enter project-defined classifications when the profile requires them.
 3. Optionally enter the Jira base URL, for example
    `https://qvlx.atlassian.net`.
@@ -87,7 +91,48 @@ public void run() {
 
 `value` may contain requirement identifiers or Jira issue keys. `jiraUrls`
 accepts explicitly supported HTTPS Jira issue URLs. A configured Jira base URL
-can derive links from issue keys.
+can derive links from issue keys. Methods of local and anonymous classes are
+traced under their javac names, for example `com.example.Outer$1Local.check()`
+and `com.example.Outer$1.run()`.
+
+## Mark Rust code
+
+Add the `qvlx-trace` crate, pinned to a reviewed `tag` or `rev` of the QVLx
+Trace repository:
+
+```toml
+[dependencies]
+qvlx-trace = { git = "https://github.com/QVLx-Labs/QVLx-Trace", rev = "<reviewed commit>" }
+```
+
+```rust
+use qvlx_trace::requirements;
+
+#[requirements(
+    value = "QVLX-SRS-001",
+    jira_urls = "https://qvlx.atlassian.net/browse/KAN-9",
+    description = "Explains how this implementation satisfies the requirement",
+    classification = "A"
+)]
+pub fn run() {
+    // implementation
+}
+```
+
+The attribute rejects malformed markers at compile time and otherwise leaves
+the item unchanged. Without the dependency, start a doc-comment line with the
+same marker:
+
+```rust
+/// @requirements("QVLX-SRS-001", jira_urls = "https://qvlx.atlassian.net/browse/KAN-9")
+pub fn run() {}
+```
+
+Use `jira_urls` rather than `jiraUrls`, and string literals only. Markers
+apply to functions, methods, structs, enums, unions, traits, constants, and
+statics, including those declared inside a function body. The inspection
+reports any marker that is not traced, for example one on a field, a `let`
+statement, or inside a macro. See the README for the scope and naming rules.
 
 ## Use the plugin
 
@@ -117,7 +162,11 @@ link.
 
 The default scan excludes private members, fields, and tests. Enable each
 category in the tool window only when it belongs in the review scope. The
-selected scope is included in exports.
+selected scope is included in exports. For Rust, fields means constants and
+statics, and tests include `#[test]` functions, `cfg(test)` modules, and files
+under `tests/` and `benches/`. Rust items declared inside a function body are
+private and belong to the tests scope when the function does; marked ones
+still show a gutter badge outside the scan scope.
 
 ## Export
 
@@ -132,9 +181,14 @@ correctness, compliance, or tool qualification.
 
 ### The plugin is installed but no badge appears
 
-- Confirm the project uses Java.
+- Confirm the project uses Java, or Rust in RustRover or an IDE with the Rust
+  plugin.
 - Confirm the annotation's fully qualified name is
   `com.qvlx.requirements.Requirements`.
+- For Rust, confirm the marker is `#[requirements(...)]`,
+  `#[qvlx_trace::requirements(...)]`, or a doc-comment line starting with
+  `@requirements(`, and that it is not produced by a macro. A marker the
+  scanner cannot trace shows an inspection warning that gives the reason.
 - Confirm the source is in a project/module content root.
 - Open **QVLx Trace** and select **Refresh**.
 - Wait for IntelliJ indexing to finish.
@@ -152,7 +206,12 @@ https://company/jira/software/projects/PROJECT/issues/PROJECT-123
 ### A classification is invalid
 
 The value must belong to the active framework profile or project-defined
-labels. QVLx Trace does not translate classifications between frameworks.
+labels. Case, spaces, hyphens, and underscores do not matter, and common
+forms such as `DAL A`, `ASIL-D`, `SIL3`, and the ISO 26262 decomposition
+`ASIL B(D)` are accepted where the framework uses them. If the value belongs
+to another framework, the message names it; change the framework in
+**Settings | Tools | QVLx Trace** if that framework applies. QVLx Trace does
+not translate classifications between frameworks.
 
 ### A scan is stale
 

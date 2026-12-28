@@ -32,6 +32,8 @@ target-runtime execution interface.
 | QVLX-ICD-007 | Plugin | IDE-local state | Encoded baseline, capture time/context, HMAC | Trust is valid only in creating IDE trust store |
 | QVLX-ICD-008 | Build/CI | Verifier CLI | Current JSON path and optional baseline JSON path | Gradle `verifyTraceEvidence` or packaged CLI |
 | QVLX-ICD-009 | Verifier | CI/user | Text summary and process exit code | 0 valid/no gaps; 1 valid/gaps; 2 malformed/usage failure |
+| QVLX-ICD-010 | Rust author | Plugin; Rust compiler | `#[requirements(...)]`, `#[qvlx_trace::requirements(...)]`, or a doc-comment line starting `@requirements(...)` | Keys `value`, `jira_urls`, `description`, `classification`; positional IDs first; string literals only; attribute errors fail compilation |
+| QVLX-ICD-011 | Rust source files | Rust scanner | Project `.rs` text and nearest `Cargo.toml` `[package] name` | Lexical parse, no macro expansion or `cfg` evaluation; loaded only with the Rust plugin; stable IDs `<Kind>:<Rust path>` |
 
 ## JSON portability contract
 

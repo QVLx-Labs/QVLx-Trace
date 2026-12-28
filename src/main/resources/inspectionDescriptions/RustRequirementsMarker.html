@@ -1,0 +1,22 @@
+<html>
+<body>
+Validates QVLx Trace requirement markers on Rust items.
+<p>Both marker forms are checked:</p>
+<pre><code>#[requirements(value = "QVLX-SRS-001", jira_urls = "https://company.atlassian.net/browse/KAN-9",
+               description = "How this item satisfies the requirement", classification = "A")]
+pub fn calculate_altitude() {}
+
+/// @requirements(value = ["QVLX-SRS-004", "QVLX-SRS-005"], classification = "A")
+pub fn validate_sensor_data() {}</code></pre>
+<p>Reported problems:</p>
+<ul>
+  <li>argument syntax: unknown or duplicate keys, values that are not string literals, unterminated lists;</li>
+  <li>markers on items that are not traced (modules, <code>impl</code> blocks, <code>use</code>, macros) or repeated markers;</li>
+  <li>markers without a requirement ID or Jira URL, and Jira URLs in an unsupported format;</li>
+  <li>classifications that are not defined by the active framework profile, or that are not canonical;</li>
+  <li>classification, external link, or implementation rationale required by the project evidence policy
+      (<b>Settings | Tools | QVLx Trace</b>).</li>
+</ul>
+<p>The check is lexical: it does not expand macros or evaluate <code>cfg</code> attributes.</p>
+</body>
+</html>

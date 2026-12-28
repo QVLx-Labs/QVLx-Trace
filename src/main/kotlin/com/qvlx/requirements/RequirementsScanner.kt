@@ -1,17 +1,18 @@
 package com.qvlx.requirements
 
 import com.intellij.openapi.project.Project
-import com.intellij.psi.*
-import com.intellij.psi.search.GlobalSearchScope
-import com.intellij.psi.search.searches.AllClassesSearch
-import com.intellij.openapi.roots.TestSourcesFilter
-import com.intellij.psi.SmartPointerManager
+import com.intellij.openapi.util.TextRange
+import com.intellij.psi.PsiElement
 import com.intellij.psi.SmartPsiElementPointer
+import com.intellij.psi.SmartPsiFileRange
 import com.intellij.openapi.vfs.VirtualFile
 
 /**
  * Scans entire codebase to find ALL code elements and their requirement coverage
  * Similar to how SonarQube scans all code for test coverage
+ *
+ * Language-specific discovery is delegated to [TraceSourceScanner] extensions,
+ * which are registered only when the matching language support is installed.
  */
 object RequirementsScanner {
 
@@ -30,7 +31,7 @@ object RequirementsScanner {
      */
     data class CodeElementInfo(
         val psiElement: PsiElement,
-        val elementPointer: SmartPsiElementPointer<PsiElement>,
+        val elementPointer: SmartPsiElementPointer<out PsiElement>,
         val virtualFile: VirtualFile?,
         val startOffset: Int,
         val endOffset: Int,
@@ -65,59 +66,24 @@ object RequirementsScanner {
     /**
      * Scan entire project for all code elements and their coverage
      */
-    fun scanProject(project: Project, config: ScanConfig = ScanConfig()): List<CodeElementInfo> {
-        val results = mutableListOf<CodeElementInfo>()
-        val scope = GlobalSearchScope.projectScope(project)
+    fun scanProject(project: Project, config: ScanConfig = ScanConfig()): List<CodeElementInfo> =
+        TraceSourceScanner.EP_NAME.extensionList.flatMap { it.scan(project, config) }
 
-        // Find all classes in project
-        val allClasses = AllClassesSearch.search(scope, project)
+    /**
+     * Returns whether a file-system change at [path] can affect any registered scanner.
+     */
+    fun isRelevantSourcePath(path: String): Boolean =
+        TraceSourceScanner.EP_NAME.extensionList.any { it.isRelevantPath(path) }
 
-        allClasses.forEach { psiClass ->
-            if (!config.includeInnerClasses && psiClass.containingClass != null) {
-                return@forEach
-            }
-
-            // Skip test classes if configured
-            if (!config.includeTestClasses && isTestClass(psiClass)) {
-                return@forEach
-            }
-
-            // Skip generated or synthetic classes
-            if (isGeneratedClass(psiClass)) {
-                return@forEach
-            }
-
-            // Scan the class itself
-            results.add(scanElement(psiClass))
-
-            // Scan all methods in the class
-            psiClass.methods.forEach { method ->
-                // Skip private methods if configured
-                if (!config.includePrivateMethods && method.hasModifierProperty(PsiModifier.PRIVATE)) {
-                    return@forEach
-                }
-
-                // Skip synthetic/generated methods
-                if (isSyntheticMethod(method)) {
-                    return@forEach
-                }
-
-                results.add(scanElement(method, psiClass.qualifiedName))
-            }
-
-            // Scan fields if configured
-            if (config.includeFields) {
-                psiClass.fields.forEach { field ->
-                    if (!config.includePrivateMethods && field.hasModifierProperty(PsiModifier.PRIVATE)) {
-                        return@forEach
-                    }
-                    results.add(scanElement(field, psiClass.qualifiedName))
-                }
-            }
-
-        }
-
-        return results
+    /**
+     * Current source range of [entry] for navigation, or null when its element is gone.
+     * Element pointers (Java) use the whole element; file-range pointers (Rust) use the
+     * tracked item range, because their element is the containing file.
+     */
+    fun liveNavigationRange(entry: CodeElementInfo): TextRange? {
+        val pointer = entry.elementPointer
+        val element = pointer.element?.takeIf { it.isValid } ?: return null
+        return if (pointer is SmartPsiFileRange) pointer.range?.let(TextRange::create) else element.textRange
     }
 
     /**
@@ -149,71 +115,6 @@ object RequirementsScanner {
         return classCoverage
     }
 
-    /**
-     * Scan a single element (method, class, or field)
-     */
-    private fun scanElement(element: PsiModifierListOwner, parentClassName: String? = null): CodeElementInfo {
-        val annotation = RequirementsAnnotationApi.findRequirementsAnnotation(element)
-
-        val hasRequirements = annotation != null
-        val requirementIds = if (annotation != null) RequirementsAnnotationValues.stringValues(annotation, "value") else emptyList()
-        val explicitJiraUrls = if (annotation != null) RequirementsAnnotationValues.stringValues(annotation, "jiraUrls") else emptyList()
-        val jiraUrls = RequirementsLinks.resolve(element.project, requirementIds, explicitJiraUrls)
-        val requirementLinks = resolveRequirementLinks(element.project, requirementIds, explicitJiraUrls)
-        val level = if (annotation != null) RequirementsAnnotationValues.classification(annotation) else ""
-        val description = if (annotation != null) getAnnotationValue(annotation, "description") else ""
-
-        val coverage = RequirementsCoverageCalculator.calculateCoverageFromAnnotation(requirementIds, jiraUrls)
-        val profile = RequirementsComplianceSettings.getInstance(element.project).profile()
-        val criticality = RequirementsCoverageCalculator.CriticalityLevel.fromString(level, profile)
-
-        val elementName = when (element) {
-            is PsiMethod -> "${element.containingClass?.name}.${element.name}()"
-            is PsiClass -> element.name ?: "Unknown"
-            is PsiField -> "${element.containingClass?.name}.${element.name}"
-            else -> element.toString()
-        }
-
-        val fullyQualifiedName = when (element) {
-            is PsiMethod -> {
-                val signature = element.parameterList.parameters.joinToString(",", "(", ")") {
-                    it.type.canonicalText
-                }
-                "${element.containingClass?.qualifiedName}.${element.name}$signature"
-            }
-            is PsiClass -> element.qualifiedName ?: element.name ?: "Unknown"
-            is PsiField -> "${element.containingClass?.qualifiedName}.${element.name}"
-            else -> element.toString()
-        }
-
-        val elementType = when (element) {
-            is PsiMethod -> "Method"
-            is PsiClass -> "Class"
-            is PsiField -> "Field"
-            else -> "Unknown"
-        }
-
-        return CodeElementInfo(
-            psiElement = element as PsiElement,
-            elementPointer = SmartPointerManager.createPointer(element),
-            virtualFile = element.containingFile?.virtualFile,
-            startOffset = element.textRange.startOffset,
-            endOffset = element.textRange.endOffset,
-            elementName = elementName,
-            elementType = elementType,
-            fullyQualifiedName = fullyQualifiedName,
-            hasRequirements = hasRequirements,
-            requirementIds = requirementIds,
-            jiraUrls = jiraUrls,
-            requirementLinks = requirementLinks,
-            level = level,
-            description = description,
-            coverage = coverage,
-            criticality = criticality,
-            parentClassName = parentClassName
-        )
-    }
-
     fun resolveRequirementLinks(
         project: Project,
         requirementIds: List<String>,
@@ -240,27 +141,5 @@ object RequirementsScanner {
                 }
             }.filter(RequirementsLinks::isValidJiraUrl).distinct()
         }
-    }
-
-    private fun isTestClass(psiClass: PsiClass): Boolean {
-        val virtualFile = psiClass.containingFile?.virtualFile ?: return false
-        return TestSourcesFilter.isTestSources(virtualFile, psiClass.project)
-    }
-
-    private fun isGeneratedClass(psiClass: PsiClass): Boolean {
-        // Check for @Generated annotation or "Generated" in class name
-        return psiClass.name?.contains("Generated") == true ||
-            psiClass.annotations.any { it.qualifiedName?.contains("Generated") == true }
-    }
-
-    private fun isSyntheticMethod(method: PsiMethod): Boolean {
-        // Skip synthetic methods (like enum values(), valueOf(), etc.)
-        return method.name in listOf("values", "valueOf") ||
-            method.name.startsWith("access$") ||
-            method.name.contains("$")
-    }
-
-    private fun getAnnotationValue(annotation: PsiAnnotation, attributeName: String): String {
-        return RequirementsAnnotationValues.stringValue(annotation, attributeName)
     }
 }

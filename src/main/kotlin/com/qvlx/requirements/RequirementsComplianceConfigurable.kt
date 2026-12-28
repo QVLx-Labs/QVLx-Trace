@@ -3,6 +3,7 @@ package com.qvlx.requirements
 import com.intellij.openapi.options.Configurable
 import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.FormBuilder
 import javax.swing.JComboBox
@@ -15,7 +16,8 @@ class RequirementsComplianceConfigurable(private val project: Project) : Configu
     private val framework = JComboBox(ComplianceFrameworks.profiles.toTypedArray())
     private val customLabels = JTextField()
     private val jiraBaseUrl = JTextField()
-    private val requireClassification = JCheckBox("Require a classification on every @Requirements annotation")
+    private val requireClassification =
+        JCheckBox("Require a classification on every @Requirements annotation and #[requirements] marker")
     private val requireExternalLink = JCheckBox("Require at least one valid Jira issue link")
     private val requireDescription = JCheckBox("Require an implementation-rationale description")
     private val note = JBLabel()
@@ -108,7 +110,10 @@ class RequirementsComplianceConfigurable(private val project: Project) : Configu
 
     private fun updateHelp() {
         val selected = framework.selectedItem as? ComplianceFrameworks.Profile
-        note.text = selected?.let { "${it.classificationName}: ${it.note}" } ?: ""
+        note.text = selected?.let {
+            "<html>${StringUtil.escapeXmlEntities("${it.classificationName}: ${it.note}")}<br>" +
+                "${StringUtil.escapeXmlEntities(ComplianceFrameworks.labelGuide(it))}</html>"
+        } ?: ""
         customLabels.isEnabled =
             selected?.taxonomySource == ComplianceFrameworks.TaxonomySource.PROJECT_DEFINED
     }

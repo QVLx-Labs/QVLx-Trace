@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+- Rust items declared inside function bodies are now traced, named below the
+  function path (for example `crate::module::run::check`), private, and in the
+  tests scope when the function is a test.
+- Every Rust marker is now either traced or reported. The inspection names the
+  reason for markers on fields, variants, statements, match arms, inside macro
+  invocations, and inside `cfg_attr`, which were previously skipped silently.
+- Rust gutters, highlighting, and the inspection ignore the Rust fragments
+  RustRover injects into `macro_rules!` bodies and doc tests, so the editor
+  never shows a badge for an item the scan does not trace.
+- Java methods of local and anonymous classes are now scanned and named like
+  javac (`Outer$1Local.check()`, `Outer$1.run()`). Previously a local-class
+  method appeared as `null.check()` and anonymous-class methods were missing.
+- Classification matching ignores case and separators (`ASIL-D`, `SIL3`,
+  `dal_a`) and accepts each standard's customary forms: `DAL A` and `IDAL A`
+  for DO-178B/C, `FDAL`/`IDAL` for ARP4754, `Software Safety Class C` for
+  IEC 62304, `HAZ`/`NSE` for ARP4761, `Cat I`/`1` for MIL-STD-882, and
+  `Basic Integrity` for railway SIL 0.
+- Added ISO 26262 ASIL decomposition (`ASIL B(D)`, `QM(D)`): valid when the
+  decomposed ASIL is not above the original, ranked and filtered as the
+  decomposed ASIL, with the notation kept in the matrix and exports.
+- Added RTCA DO-278A (AL1–AL6) and ISO 13849-1 (PL a–e) profiles.
+- An invalid classification now names the framework that defines it, for
+  example `'ASIL D' is defined by ISO 26262`; ambiguous values such as `A` or
+  `3` never produce this hint.
+- Messages keep acronyms ("An ASIL is required", "Use the canonical ASIL"),
+  the settings page lists each framework's labels and accepted spellings, and
+  MIL-STD-882 badges show `1`–`4` so category III no longer looks like I.
+  DO-278A badges show the level number.
+- Added inspection quick fixes for Rust markers, with the same names and
+  placeholders as the Java fixes. They edit only the marker's arguments, in
+  attribute and doc-comment form, and follow its layout.
+- Aligned the Rust type gutter tooltip with the Java class tooltip.
+- Added a gold `#FFD700` logo variant for dark themes; light themes keep the
+  black logo.
+- Added RustRover support: `#[requirements(...)]` and `/// @requirements(...)`
+  markers on Rust functions, methods, types, traits, constants, and statics
+  appear in gutter coverage, highlighting, the marker inspection, the trace
+  matrix, and exports. Rust is read lexically without the Rust plugin's PSI.
+- Added the zero-dependency `qvlx-trace` Rust crate, whose attribute checks
+  marker arguments at compile time, and a Rust example crate mirroring the
+  Java example.
+- Made Java support an optional plugin module and added a language-neutral
+  source-scanner extension point, so the plugin installs in IDEs without Java.
+- Added RustRover plugin verification and a `runRustRover` Gradle task.
 - Restored the stable plugin ID for alpha.1 upgrade compatibility, added the
   QVLx Labs website link to the plugin description, and clarified tool-window
   branding versus workspace content.

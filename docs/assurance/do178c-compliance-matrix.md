@@ -33,11 +33,11 @@ dispositions and linked records.
 | Matrix ID | Lifecycle topic | QVLx-relevant capability/limit | Project evidence | Project disposition | Applicant disposition | Open action |
 |---|---|---|---|---|---|---|
 | D178-01 | Planning basis and tool use | [TBD: define exact export/verifier function] | PSAC/SDP/TQP | [TBD] | [TBD] | [TBD] |
-| D178-02 | Software requirements capture | Annotated Java trace IDs; no requirements authoring authority | SRS/reviews | [TBD] | [TBD] | [TBD] |
+| D178-02 | Software requirements capture | Annotated Java and marked Rust trace IDs; no requirements authoring authority | SRS/reviews | [TBD] | [TBD] | [TBD] |
 | D178-03 | Requirements-to-design trace | Matrix/reverse trace supports review; source annotations are assertions | SRS/SDD/matrix | [TBD] | [TBD] | [TBD] |
 | D178-04 | Design and interface control | SDD/ICD; tool not target runtime | SDD/ICD | [TBD] | [TBD] | [TBD] |
-| D178-05 | Coding evidence | Scans Java PSI source, not all languages/source-body correctness | source/export | [TBD] | [TBD] | [TBD] |
-| D178-06 | Integration and compatibility | IntelliJ/Java only; target integration out of scope | verifier/build results | [TBD] | [TBD] | [TBD] |
+| D178-05 | Coding evidence | Scans Java PSI and lexical Rust source, not all languages/source-body correctness | source/export | [TBD] | [TBD] | [TBD] |
+| D178-06 | Integration and compatibility | IntelliJ IDEA/RustRover with Java/Rust only; target integration out of scope | verifier/build results | [TBD] | [TBD] | [TBD] |
 | D178-07 | Requirements-based verification | Existing unit/verifier tests; project test evidence required | STP/report | [TBD] | [TBD] | [TBD] |
 | D178-08 | Structural/code review | UI queue and links are review aids, not tests or coverage proof | review records | [TBD] | [TBD] | [TBD] |
 | D178-09 | Tool qualification basis | Applicant decides tool criterion/method from exact use and error detection | TQP/TQR | [TBD] | [TBD] | [TBD] |

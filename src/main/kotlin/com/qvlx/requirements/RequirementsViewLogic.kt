@@ -26,7 +26,7 @@ object RequirementsViewLogic {
         return listOf(ClassificationOption("All classifications", null)) +
             labels.map { label ->
                 val displayName = if (!acronym.isNullOrBlank() &&
-                    !label.startsWith("$acronym ", ignoreCase = true)
+                    !label.startsWith(acronym, ignoreCase = true)
                 ) {
                     "$acronym $label"
                 } else {

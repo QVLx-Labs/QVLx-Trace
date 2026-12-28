@@ -41,6 +41,30 @@ class RequirementsCoverageCalculatorTest {
     }
 
     @Test
+    fun `badges stay distinct for decomposed, numbered, and roman labels`() {
+        fun badges(id: String, vararg values: String) = values.map {
+            RequirementsCoverageIcon.badgeLabel(
+                RequirementsCoverageCalculator.CriticalityLevel.fromString(it, ComplianceFrameworks.get(id))
+            )
+        }
+
+        assertEquals(listOf("B", "QM"), badges("ISO26262", "ASIL B(D)", "QM(D)"))
+        assertEquals(listOf("1", "4", "6"), badges("DO278A", "AL1", "AL4", "AL6"))
+        assertEquals(listOf("1", "2", "3", "4"), badges("MIL882", "I", "II", "III", "IV"))
+        assertEquals(listOf("e", "a"), badges("ISO13849", "PL e", "PL a"))
+    }
+
+    @Test
+    fun `decomposed ASILs filter under their decomposed ASIL`() {
+        val level = RequirementsCoverageCalculator.CriticalityLevel.fromString("ASIL B(D)", ComplianceFrameworks.get("ISO26262"))
+        val options = RequirementsViewLogic.classificationOptions("ASIL", listOf("ASIL D", "ASIL B"))
+
+        assertEquals("ASIL B(D)", level.label)
+        assertTrue(RequirementsViewLogic.matchesClassification(options.first { it.value == "ASIL B" }, level.baseLabel))
+        assertFalse(RequirementsViewLogic.matchesClassification(options.first { it.value == "ASIL D" }, level.baseLabel))
+    }
+
+    @Test
     fun `class aggregation includes a class level and selects highest valid level`() {
         val aggregate = RequirementsCoverageCalculator.CriticalityLevel.aggregate(
             listOf("B", "A", "Z"),

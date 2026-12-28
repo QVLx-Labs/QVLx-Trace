@@ -13,12 +13,13 @@
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        <a href="https://www.qvlx.com">QVLx Labs Requirements Traceability for IntelliJ IDEA</a>.<br>
+        <a href="https://www.qvlx.com">QVLx Labs Requirements Traceability for IntelliJ IDEA and RustRover</a>.<br>
         <br>
         Links source elements to requirement IDs and Jira issues, with project-configurable framework classifications.<br>
         Features include:<br>
         <ul>
-            <li>@Requirements annotation for tagging code elements</li>
+            <li>@Requirements annotation for tagging Java code elements</li>
+            <li>#[requirements(...)] attributes and /// @requirements(...) doc markers for Rust items in RustRover</li>
             <li>Jira integration with clickable links</li>
             <li>Framework presets for DO-178B/C, ISO 26262, IEC 62304, IEC 61508/61511, EN 50128, and custom labels</li>
             <li>Project Jira base URL to derive issue links from Jira keys</li>
@@ -36,31 +37,23 @@
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
-    <depends>com.intellij.modules.java</depends>
+    <!-- Language support is optional so the same plugin installs in IntelliJ IDEA and RustRover. -->
+    <depends optional="true" config-file="qvlx-java.xml">com.intellij.modules.java</depends>
+    <depends optional="true" config-file="qvlx-rust.xml">com.jetbrains.rust</depends>
+
+    <extensionPoints>
+        <extensionPoint qualifiedName="com.qvlx.requirements.traceSourceScanner"
+                        interface="com.qvlx.requirements.TraceSourceScanner"
+                        dynamic="true"/>
+    </extensionPoints>
 
     <!-- Extension points defined by the plugin.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
     <extensions defaultExtensionNs="com.intellij">
-        <!-- Requirements annotation inspection -->
-        <localInspection language="JAVA"
-                         displayName="Requirements Annotation Validation"
-                         groupName="QVLx Trace"
-                         enabledByDefault="true"
-                         level="WARNING"
-                         implementationClass="com.qvlx.requirements.RequirementsAnnotationInspection"/>
-
         <projectConfigurable instance="com.qvlx.requirements.RequirementsComplianceConfigurable"
                              id="com.qvlx.requirements.compliance"
                              displayName="QVLx Trace"
                              parentId="tools"/>
-
-        <!-- Line marker provider for gutter icons -->
-        <codeInsight.lineMarkerProvider language="JAVA"
-                                        implementationClass="com.qvlx.requirements.RequirementsLineMarkerProvider"/>
-
-        <!-- Annotator for background highlighting -->
-        <annotator language="JAVA"
-                   implementationClass="com.qvlx.requirements.RequirementsHighlightingAnnotator"/>
 
         <!-- Tool window for requirements traceability -->
         <toolWindow id="Requirements Traceability by QVLx Labs"

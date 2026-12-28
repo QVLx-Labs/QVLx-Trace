@@ -56,6 +56,14 @@ class CiEvidenceNavigationTest {
     }
 
     @Test
+    fun `Rust symbol stable IDs from Trace Workspace exports produce explicit unsupported results`() {
+        val parsed = CiEvidenceNavigation.parseStableId("Function:flight_demo::calculate_altitude")
+
+        assertTrue(parsed is ArtifactStableId.Unsupported)
+        assertTrue((parsed as ArtifactStableId.Unsupported).message.contains("Rust symbol stable ID 'Function'"))
+    }
+
+    @Test
     fun `relative containment normalizes separators and rejects escape attempts`() {
         val root = Path.of("C:\\work\\rustcfs").toAbsolutePath().normalize()
 

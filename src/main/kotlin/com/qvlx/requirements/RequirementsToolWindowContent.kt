@@ -370,9 +370,10 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
             ReadAction.run<RuntimeException> {
                 val liveElement = entry.elementPointer.element
                     ?.takeIf { it.isValid }
+                val liveRange = RequirementsScanner.liveNavigationRange(entry)
                 val virtualFile = liveElement?.containingFile?.virtualFile ?: entry.virtualFile
-                val startOffset = liveElement?.textRange?.startOffset ?: entry.startOffset
-                val endOffset = liveElement?.textRange?.endOffset
+                val startOffset = liveRange?.startOffset ?: entry.startOffset
+                val endOffset = liveRange?.endOffset
                     ?: entry.endOffset.coerceAtLeast(startOffset)
                 if (virtualFile != null && virtualFile.isValid) {
                     ApplicationManager.getApplication().invokeLater {
@@ -444,7 +445,7 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
                 RequirementsViewLogic.matchesClassification(
                     it,
                     entry.level.takeIf(String::isNotBlank)?.let { value ->
-                        entry.criticality.takeIf { it.isValid }?.label ?: value
+                        entry.criticality.takeIf { it.isValid }?.baseLabel ?: value
                     },
                     entry.criticality.isValid
                 )
@@ -640,11 +641,11 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
         val connection = project.messageBus.connect(this)
         connection.subscribe(VirtualFileManager.VFS_CHANGES, object : BulkFileListener {
             override fun before(events: List<VFileEvent>) {
-                relevantVfsBatch = events.any(::isRelevantJavaChange)
+                relevantVfsBatch = events.any(::isRelevantSourceChange)
             }
 
             override fun after(events: List<VFileEvent>) {
-                val relevant = relevantVfsBatch || events.any(::isRelevantJavaChange)
+                val relevant = relevantVfsBatch || events.any(::isRelevantSourceChange)
                 relevantVfsBatch = false
                 if (relevant) scheduleAutomaticRefresh()
             }
@@ -669,9 +670,9 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
         })
     }
 
-    private fun isRelevantJavaChange(event: VFileEvent): Boolean {
+    private fun isRelevantSourceChange(event: VFileEvent): Boolean {
         val file = event.file ?: return false
-        if (!event.path.endsWith(".java", ignoreCase = true)) return false
+        if (!RequirementsScanner.isRelevantSourcePath(event.path)) return false
         val fileIndex = ProjectFileIndex.getInstance(project)
         if (file.isValid && fileIndex.isInContent(file)) return true
 

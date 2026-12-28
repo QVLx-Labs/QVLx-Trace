@@ -18,23 +18,27 @@ boundaries before a project selects or qualifies them.
 The assessed development-tool functions are:
 
 - Java annotation discovery and Java PSI scanning;
+- Rust `#[requirements(...)]` and doc-comment marker discovery by lexical
+  scanning of project Rust source, and compile-time argument checking by the
+  `qvlx-trace` attribute crate;
 - project-configured framework vocabulary and evidence policies;
 - inspections, source navigation, filters, coverage indicators, and matrix/review UI;
 - deterministic CSV and versioned JSON exports;
 - IDE-local trace fingerprint baselines; and
 - standalone JSON consistency/diff verification.
 
-The tool runs in an IntelliJ/Java development environment. It is not embedded
-in or executed by the target product.
+The tool runs in an IntelliJ IDEA or RustRover development environment. The
+`qvlx-trace` attribute runs only in the Rust compiler and returns the marked
+item unchanged. Neither is embedded in or executed by the target product.
 
 ## Roles, inputs, and outputs
 
 | Item | Definition |
 |---|---|
-| Developer/analyst | Supplies Java source, annotations, and approved project settings |
+| Developer/analyst | Supplies Java or Rust source, annotations or markers, and approved project settings |
 | Reviewer | Reviews UI findings, exports, diffs, and unresolved gaps |
 | Tool/evaluation owner | Fixes tool configuration and records the tool version |
-| Inputs | Java PSI source, `@Requirements`, project settings, optional baseline JSON |
+| Inputs | Java PSI source, `@Requirements`, Rust source text and `Cargo.toml`, Rust markers, project settings, optional baseline JSON |
 | Outputs | UI review state, CSV/JSON report, baseline state, verifier summary/exit code |
 
 ## Supported claims
@@ -42,7 +46,8 @@ in or executed by the target product.
 Subject to verification for the selected version:
 
 1. The tool can discover supported `@Requirements` annotations on Java classes,
-   methods, fields, and constructors.
+   methods, fields, and constructors, and Rust markers on functions, methods,
+   structs, enums, unions, traits, constants, and statics written in source.
 2. The tool can report requirement identifiers and resolved HTTPS Jira links.
 3. The tool can build a deterministic requirement-to-implementation matrix and
    a prioritized set of configured evidence gaps.
@@ -68,8 +73,11 @@ The tool does **not** claim to:
 - contact Jira or a requirements repository automatically;
 - certify DO-178C, CAST-32A, or any other standard outcome;
 - obtain authority/applicant approval;
-- create electronic signatures or immutable records; or
-- analyze Kotlin, C/C++, Rust, binary code, target memory, or multicore behavior.
+- create electronic signatures or immutable records;
+- analyze Kotlin, C/C++, binary code, target memory, or multicore behavior;
+- expand Rust macros, evaluate Rust `cfg` predicates, or resolve Rust names
+  semantically; or
+- check Rust doc-comment markers at compile time.
 
 ## Applicability and acceptance criteria
 

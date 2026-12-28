@@ -1,0 +1,3 @@
+[workspace]
+members = ["qvlx-trace", "qvlx-trace-example"]
+resolver = "2"

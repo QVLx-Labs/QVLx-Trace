@@ -2,9 +2,10 @@
 
 **An open-source engineering review platform from QVLx Labs, operated by QVLX LLC.**
 
-This IntelliJ IDEA plugin links Java source elements to requirement identifiers
-and Jira issues. A project profile selects the classification vocabulary shown
-in inspections, gutter icons, the traceability table, and reports.
+This plugin for IntelliJ IDEA and RustRover links Java and Rust source elements
+to requirement identifiers and Jira issues. A project profile selects the
+classification vocabulary shown in inspections, gutter icons, the traceability
+table, and reports.
 
 ## Download and install
 
@@ -15,7 +16,9 @@ qvlx-trace-0.1.0-alpha.2.zip
 ```
 
 Install it with **Settings | Plugins | gear | Install Plugin from Disk...** and
-restart IntelliJ IDEA. Do not extract the ZIP first.
+restart the IDE. Do not extract the ZIP first. The same ZIP installs in
+IntelliJ IDEA and RustRover: Java features load when the IDE has Java support,
+and Rust features load when it has the Rust plugin.
 
 For setup, annotation usage, scan scope, exports, and troubleshooting, read the
 [QVLx Trace User Guide](docs/USER_GUIDE.md).
@@ -23,8 +26,9 @@ For setup, annotation usage, scan scope, exports, and troubleshooting, read the
 ## Features
 
 - **@Requirements Annotation**: Tag classes, methods, fields, and constructors with requirement IDs
+- **Rust and RustRover**: Tag Rust functions, methods, types, traits, constants, and statics with `#[requirements(...)]` or a doc-comment marker
 - **Jira Integration**: Resolve Jira URLs and open requirements from the trace tables
-- **Framework Profiles**: Project presets for DO-178B/C, ISO 26262, DO-254, ARP4754/4761, IEC 62304/61508/61511/62061, EN 50126/50128/50129/50716, IEC 60880/61513/62138, ECSS, MIL-STD-882, and project-defined taxonomies
+- **Framework Profiles**: Project presets for DO-178B/C, DO-278A, ISO 26262 (including ASIL decomposition), DO-254, ARP4754/4761, IEC 62304/61508/61511/62061, ISO 13849-1, EN 50126/50128/50129/50716, IEC 60880/61513/62138, ECSS, MIL-STD-882, and project-defined taxonomies
 - **Project Settings**: Choose the active standard, define project-specific labels for standards without one universal source-level taxonomy, and configure the Jira base URL
 - **Configurable Evidence Policy**: Require classifications and valid external requirement links per project
 - **Visual Indicators**: Gutter icons show which code elements have requirements
@@ -85,17 +89,34 @@ The annotation artifact retains deprecated compatibility classes for
 `org.example.requirements.Requirements`; existing `classification` and `level` values
 continue to be scanned.
 
-The plugin canonicalizes common assurance-level forms within the selected profile:
+The plugin canonicalizes the forms each standard's practitioners write, within the
+selected profile only. Matching ignores case, spaces, hyphens, underscores, and dots,
+so `ASIL-D`, `asil d`, and `ASILD` are the same value.
 
 | Profile | Accepted examples | Canonical value |
 |---|---|---|
-| RTCA DO-178B/C | `A`, `Level A`, `Software Level A` | `A` |
-| DAL profiles | `A`, `DAL A` | `A` |
-| ISO 26262 | `D`, `ASIL D` | `ASIL D` |
-| SIL profiles | `4`, `SIL 4` | `SIL 4` |
+| RTCA DO-178B/C | `A`, `Level A`, `Software Level A`, `SW Level A`, `DAL A`, `IDAL A` | `A` |
+| RTCA DO-278A | `AL1`, `AL 1`, `Assurance Level 1` | `AL1` |
+| RTCA DO-254 | `A`, `DAL A`, `IDAL A`, `Level A`, `Design Assurance Level A` | `A` |
+| SAE ARP4754A/B | `A`, `DAL A`, `FDAL A`, `IDAL A`, `Level A` | `A` |
+| SAE ARP4761A | `Hazardous`, `HAZ`, `Hazardous/Severe-Major`; `No Effect`, `NSE`, `No Safety Effect` | `Hazardous`, `No Effect` |
+| ISO 26262 | `D`, `ASIL D`, `ASIL-D`, `Automotive Safety Integrity Level D`; `QM`, `ASIL QM` | `ASIL D`, `QM` |
+| ISO 26262 decomposition | `ASIL B(D)`, `B(D)`, `QM(ASIL D)` | `ASIL B(D)`, `QM(D)` |
+| IEC 62304 | `C`, `Class C`, `Safety Class C`, `Software Safety Class C` | `C` |
+| SIL profiles | `4`, `SIL 4`, `SIL4`, `Safety Integrity Level 4` | `SIL 4` |
+| EN 50128 / 50129 / 50716 | `SIL 0`, `Basic Integrity` | `SIL 0` |
+| ISO 13849-1 | `e`, `PL e`, `PLe`, `Performance Level e` | `PL e` |
+| MIL-STD-882 | `I`, `1`, `Cat I`, `Category 1`, `Catastrophic` | `I` |
+
+An ISO 26262 decomposition `ASIL X(Y)` or `QM(Y)` is valid when X is not above Y.
+It ranks and filters as the decomposed ASIL X, keeps its full notation in the
+matrix and exports, and the badge shows X.
 
 Values are never translated between standards. `ASIL D`, for example, is invalid
-under a DO-178C profile rather than being treated as software level A.
+under a DO-178C profile rather than being treated as software level A. When an
+invalid value is a distinctive label of another framework, the inspection names
+that framework; bare letters and numbers, whose meaning differs between
+standards, never produce that hint.
 
 ### Basic Annotation
 
@@ -174,10 +195,80 @@ For example, after selecting ISO 26262 and setting the Jira base URL:
 public void applyBrake() { /* implementation */ }
 ```
 
+## Rust and RustRover
+
+QVLx Trace traces Rust code in RustRover and in IntelliJ IDEA with the Rust
+plugin. Mark items with the `#[requirements(...)]` attribute from the
+zero-dependency [`qvlx-trace`](rust/qvlx-trace) crate. The attribute checks its
+arguments at compile time and returns the item unchanged, so it adds no code
+to the build output. Pin a reviewed `tag` or `rev` of this repository:
+
+```toml
+[dependencies]
+qvlx-trace = { git = "https://github.com/QVLx-Labs/QVLx-Trace", rev = "<reviewed commit>" }
+```
+
+```rust
+use qvlx_trace::requirements;
+
+#[requirements(
+    value = ["QVLX-SRS-004", "QVLX-SRS-005"],
+    jira_urls = [
+        "https://qvlx.atlassian.net/browse/KAN-7",
+        "https://qvlx.atlassian.net/browse/KAN-11",
+    ],
+    description = "Demonstrates multiple requirements with live Jira links",
+    classification = "A"
+)]
+pub fn validate_sensor_data(sensor_readings: &[f64]) -> bool {
+    // Implementation
+    true
+}
+```
+
+Crates that cannot take a dependency can start a doc-comment line with the
+same marker. QVLx Trace reads both forms, but only the attribute is checked by
+the compiler:
+
+```rust
+/// Flight controller with type-level trace aggregation.
+///
+/// @requirements("QVLX-SRS-012", "QVLX-SRS-014", classification = "A")
+pub struct FlightController;
+```
+
+Rust markers differ from the Java annotation as follows:
+
+- The link key is `jira_urls`, and `level` is not accepted.
+- Requirement IDs can also be written positionally, before any `key = value`.
+- Values must be string or raw string literals; lists use `[...]`.
+- Traced items are functions, methods (inherent, trait, and trait impl),
+  structs, enums, unions, traits, constants, and statics. Markers on modules,
+  `impl` blocks, `use` declarations, and other items are reported by the
+  inspection.
+- Items without `pub`, or with `pub(self)`, are private; `pub(crate)` and other
+  restricted visibilities count as public. The **Fields** scope option includes constants
+  and statics. The **Tests** option includes `#[test]` functions, `cfg(test)`
+  modules, and files under `tests/` and `benches/`.
+- Items declared inside a function body are traced, private, and inherit the
+  function's test status, for example `flight_controller::nav::Autopilot::engage::check`.
+- Elements are named by Rust path, for example
+  `flight_controller::nav::Autopilot::engage` or
+  `<flight_controller::nav::Autopilot as Mode>::engage`, using the
+  `[package] name` from the nearest `Cargo.toml`.
+
+QVLx Trace reads Rust source lexically. It does not expand macros, evaluate
+`cfg` predicates, or follow `#[path]` attributes, so macro-generated items are
+not traced. Every marker is either traced or reported: the inspection flags a
+marker that is not on a traceable item, such as one on a field, a `let`
+statement, a match arm, inside a macro, or inside `cfg_attr`. Inspection quick
+fixes work on both marker forms: they change only the marker's arguments and
+follow its existing layout.
+
 ## Features in Action
 
 ### 1. Gutter Icons
-When you annotate code with `@Requirements`, a trace badge appears in the gutter:
+When you annotate code with `@Requirements` or `#[requirements(...)]`, a trace badge appears in the gutter:
 - **Hover**: View requirement details in tooltip
 - **Click**: Open QVLx Trace and focus the matching element in the tool window
 - **Browser navigation**: Click the Jira Links cell in QVLx Trace, or press **Ctrl+L**
@@ -236,9 +327,9 @@ The CI Evidence panel supports repository-relative `RustMarker` locations and
 opens the requirement links supplied by the report; it does not query a remote
 repository.
 
-When the tool window sees a Java source, module-root, or scan-policy change, it marks the current analysis stale, debounces rapid events, and refreshes in smart mode. Manual **Refresh**, scope changes, and settings apply remain immediate review controls. Exports and baselines are unavailable while analysis is stale or refreshing, preventing publication of mismatched results.
+When the tool window sees a Java or Rust source, Cargo manifest, module-root, or scan-policy change, it marks the current analysis stale, debounces rapid events, and refreshes in smart mode. Manual **Refresh**, scope changes, and settings apply remain immediate review controls. Exports and baselines are unavailable while analysis is stale or refreshing, preventing publication of mismatched results.
 
-Inspection quick fixes can insert a requirement-ID placeholder, add or canonicalize the active framework classification, migrate legacy `level` to `classification`, add a Jira URL or issue-key placeholder when appropriate, and insert an implementation-rationale placeholder. Review placeholder values before publishing evidence.
+Inspection quick fixes can insert a requirement-ID placeholder, add or canonicalize the active framework classification, migrate legacy Java `level` to `classification`, add a Jira URL or issue-key placeholder when appropriate, and insert an implementation-rationale placeholder. Java annotations and Rust markers offer the same fixes with the same names and placeholders. Review placeholder values before publishing evidence.
 
 ## Building the Plugin
 
@@ -261,7 +352,12 @@ Run the regression suite before packaging:
 
 ```bash
 ./gradlew test
+cargo test --manifest-path rust/Cargo.toml --workspace
 ```
+
+To try the plugin in RustRover, run `./gradlew runRustRover`. It downloads the
+RustRover version set by `rustRoverVersion` in `gradle.properties`; pass
+`-PrustRoverPath=<installation directory>` to use a local installation instead.
 
 The tests cover framework-specific classification labels and matching, unspecified classifications, table row conversion after sorting, bidirectional trace indexing, policy gaps, deterministic CSV and JSON reports, report-schema escaping, formula protection, and baseline drift detection.
 
@@ -300,6 +396,9 @@ validation but is not bundled as production code in the plugin JAR. Its
 [`Example.java`](examples/src/main/java/com/qvlx/requirements/Example.java) uses
 live `QVLX-SRS-*` requirement IDs and `qvlx.atlassian.net` Jira links, with
 fully traced, partially traced, and uncovered elements for demonstration.
+The Rust equivalent is the
+[`qvlx-trace-example`](rust/qvlx-trace-example/src/lib.rs) crate; open the
+[`rust`](rust) directory in RustRover to exercise it.
 The examples are developer assets; the public release provides only the plugin
 ZIP.
 
@@ -311,7 +410,7 @@ QVLx Labs is the product brand. QVLX LLC is the vendor, legal entity, and copyri
 
 ## Privacy and trust
 
-The plugin scans project Java PSI data locally. It does not contact Jira or other requirement systems automatically. External-link navigation uses the configured URL in the user's browser. Trace baselines are authenticated with an IDE-local key; copied or modified baselines are marked untrusted and excluded from comparisons.
+The plugin scans project Java PSI data and Rust source text locally. It does not contact Jira or other requirement systems automatically. External-link navigation uses the configured URL in the user's browser. Trace baselines are authenticated with an IDE-local key; copied or modified baselines are marked untrusted and excluded from comparisons.
 
 ## License
 
