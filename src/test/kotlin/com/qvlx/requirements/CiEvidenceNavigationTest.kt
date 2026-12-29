@@ -20,6 +20,32 @@ class CiEvidenceNavigationTest {
     }
 
     @Test
+    fun `CppMarker accepts portable repository separators`() {
+        val parsed = CiEvidenceNavigation.parseStableId("CppMarker:src\\flight\\engine.cpp:42:definition")
+
+        assertEquals(
+            ArtifactStableId.CppMarker("src/flight/engine.cpp", 42, "definition"),
+            parsed
+        )
+    }
+
+    @Test
+    fun `CppMarker rejects unsafe paths and malformed lines`() {
+        assertTrue(
+            CiEvidenceNavigation.parseStableId("CppMarker:../outside.cpp:4:function")
+                is ArtifactStableId.Malformed
+        )
+        assertTrue(
+            CiEvidenceNavigation.parseStableId("CppMarker:src/main.cpp:0:function")
+                is ArtifactStableId.Malformed
+        )
+        assertTrue(
+            CiEvidenceNavigation.parseStableId("CppMarker:src/main.cpp:not-a-line:function")
+                is ArtifactStableId.Malformed
+        )
+    }
+
+    @Test
     fun `RustMarker rejects malformed traversal absolute and zero line locations`() {
         assertTrue(
             CiEvidenceNavigation.parseStableId("RustMarker:../outside.rs:4:function")
@@ -52,7 +78,7 @@ class CiEvidenceNavigationTest {
         val parsed = CiEvidenceNavigation.parseStableId("Method:com.example.Service.run()")
 
         assertTrue(parsed is ArtifactStableId.Unsupported)
-        assertTrue((parsed as ArtifactStableId.Unsupported).message.contains("Java-style"))
+        assertTrue((parsed as ArtifactStableId.Unsupported).message.contains("Language symbol stable ID"))
     }
 
     @Test

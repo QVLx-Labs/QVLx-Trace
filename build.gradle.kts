@@ -57,10 +57,10 @@ intellijPlatform {
         }
 
         changeNotes = """
-            RustRover support: #[requirements(...)] and doc-comment trace markers for Rust
-            functions, methods, types, traits, constants, and statics, with gutter coverage,
-            marker inspection, and the QVLx Trace matrix. Java support is now an optional
-            module, so the plugin installs in IDEs without Java.
+            CLion Nova support: dependency-free C/C++ documentation markers for functions,
+            methods, types, and variables, with gutter coverage, marker inspection, quick
+            fixes, source navigation, and QVLx trace reports. Java and language-specific
+            support remain optional so the plugin installs in each supported IDE.
         """.trimIndent()
     }
 
@@ -68,6 +68,7 @@ intellijPlatform {
         ides {
             create("IC", "2025.1.4.1")
             create(IntelliJPlatformType.RustRover, providers.gradleProperty("rustRoverVersion"))
+            create(IntelliJPlatformType.CLion, providers.gradleProperty("clionVersion"))
         }
         ignoredProblemsFile = layout.projectDirectory.file("gradle/plugin-verifier-ignored-problems.txt")
     }
@@ -82,6 +83,15 @@ intellijPlatformTesting {
             } else {
                 type = IntelliJPlatformType.RustRover
                 version = providers.gradleProperty("rustRoverVersion")
+            }
+        }
+        register("runCLion") {
+            val localCLion = providers.gradleProperty("clionPath")
+            if (localCLion.isPresent) {
+                localPath = file(localCLion.get())
+            } else {
+                type = IntelliJPlatformType.CLion
+                version = providers.gradleProperty("clionVersion")
             }
         }
     }
@@ -277,6 +287,10 @@ val packageExamples by tasks.registering(Zip::class) {
     from("rust") {
         into("rust")
         exclude("target/**")
+    }
+    from("cpp") {
+        into("cpp")
+        exclude("cmake-build-*/**")
     }
     dependsOn(":examples:compileJava")
 }

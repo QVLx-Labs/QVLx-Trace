@@ -34,6 +34,8 @@ target-runtime execution interface.
 | QVLX-ICD-009 | Verifier | CI/user | Text summary and process exit code | 0 valid/no gaps; 1 valid/gaps; 2 malformed/usage failure |
 | QVLX-ICD-010 | Rust author | Plugin; Rust compiler | `#[requirements(...)]`, `#[qvlx_trace::requirements(...)]`, or a doc-comment line starting `@requirements(...)` | Keys `value`, `jira_urls`, `description`, `classification`; positional IDs first; string literals only; attribute errors fail compilation |
 | QVLX-ICD-011 | Rust source files | Rust scanner | Project `.rs` text and nearest `Cargo.toml` `[package] name` | Lexical parse, no macro expansion or `cfg` evaluation; loaded only with the Rust plugin; stable IDs `<Kind>:<Rust path>` |
+| QVLX-ICD-012 | C/C++ author | C/C++ scanner and inspection | Doxygen comment line starting `@requirements(...)` | Keys `value`, `jira_urls`, `description`, `classification`; positional IDs first; string literals; lists use `[...]`; no compile-time validation |
+| QVLX-ICD-013 | C/C++ source files | C/C++ scanner | Project C/C++ text in supported source/header extensions | Lexical parse, no macro expansion, semantic resolution, or preprocessor evaluation; loaded only with CLion Nova; stable IDs `<Kind>:<qualified name>` |
 
 ## JSON portability contract
 
@@ -71,8 +73,8 @@ revision. Breaking changes require migration and schema/contract review.
 ## Limitations
 
 No automatic Jira API, requirement-management synchronization, electronic
-signature, immutable storage, cFS service, Rust language PSI, or target-runtime
-interface exists. A browser-navigation URL is not a downloaded requirement or
+signature, immutable storage, cFS service, Rust/C++ language PSI, or
+target-runtime interface exists. A browser-navigation URL is not a downloaded requirement or
 evidence of its approval.
 
 ## Records

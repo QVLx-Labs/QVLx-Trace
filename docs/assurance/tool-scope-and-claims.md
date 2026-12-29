@@ -21,13 +21,15 @@ The assessed development-tool functions are:
 - Rust `#[requirements(...)]` and doc-comment marker discovery by lexical
   scanning of project Rust source, and compile-time argument checking by the
   `qvlx-trace` attribute crate;
+- C/C++ `@requirements(...)` documentation-marker discovery by lexical scanning
+  of project source in CLion Nova;
 - project-configured framework vocabulary and evidence policies;
 - inspections, source navigation, filters, coverage indicators, and matrix/review UI;
 - deterministic CSV and versioned JSON exports;
 - IDE-local trace fingerprint baselines; and
 - standalone JSON consistency/diff verification.
 
-The tool runs in an IntelliJ IDEA or RustRover development environment. The
+The tool runs in an IntelliJ IDEA, RustRover, or CLion development environment. The
 `qvlx-trace` attribute runs only in the Rust compiler and returns the marked
 item unchanged. Neither is embedded in or executed by the target product.
 
@@ -35,10 +37,10 @@ item unchanged. Neither is embedded in or executed by the target product.
 
 | Item | Definition |
 |---|---|
-| Developer/analyst | Supplies Java or Rust source, annotations or markers, and approved project settings |
+| Developer/analyst | Supplies Java, Rust, or C/C++ source, annotations or markers, and approved project settings |
 | Reviewer | Reviews UI findings, exports, diffs, and unresolved gaps |
 | Tool/evaluation owner | Fixes tool configuration and records the tool version |
-| Inputs | Java PSI source, `@Requirements`, Rust source text and `Cargo.toml`, Rust markers, project settings, optional baseline JSON |
+| Inputs | Java PSI source, `@Requirements`, Rust/C/C++ source text, Cargo/Rust markers, C/C++ markers, project settings, optional baseline JSON |
 | Outputs | UI review state, CSV/JSON report, baseline state, verifier summary/exit code |
 
 ## Supported claims
@@ -47,7 +49,8 @@ Subject to verification for the selected version:
 
 1. The tool can discover supported `@Requirements` annotations on Java classes,
    methods, fields, and constructors, and Rust markers on functions, methods,
-   structs, enums, unions, traits, constants, and statics written in source.
+   structs, enums, unions, traits, constants, and statics written in source,
+   plus supported C/C++ markers on functions, methods, types, and variables.
 2. The tool can report requirement identifiers and resolved HTTPS Jira links.
 3. The tool can build a deterministic requirement-to-implementation matrix and
    a prioritized set of configured evidence gaps.
@@ -74,9 +77,11 @@ The tool does **not** claim to:
 - certify DO-178C, CAST-32A, or any other standard outcome;
 - obtain authority/applicant approval;
 - create electronic signatures or immutable records;
-- analyze Kotlin, C/C++, binary code, target memory, or multicore behavior;
+- analyze Kotlin, unsupported C/C++ constructs, binary code, target memory, or
+  multicore behavior;
 - expand Rust macros, evaluate Rust `cfg` predicates, or resolve Rust names
-  semantically; or
+  semantically, or expand C/C++ macros, evaluate preprocessor branches, resolve
+  C/C++ overloads/types semantically, or follow includes; or
 - check Rust doc-comment markers at compile time.
 
 ## Applicability and acceptance criteria

@@ -4,12 +4,24 @@ import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import java.net.URI
 
+sealed interface SourceMarkerLocation {
+    val relativePath: String
+    val line: Int
+    val role: String
+}
+
 sealed interface ArtifactStableId {
     data class RustMarker(
-        val relativePath: String,
-        val line: Int,
-        val role: String
-    ) : ArtifactStableId
+        override val relativePath: String,
+        override val line: Int,
+        override val role: String
+    ) : ArtifactStableId, SourceMarkerLocation
+
+    data class CppMarker(
+        override val relativePath: String,
+        override val line: Int,
+        override val role: String
+    ) : ArtifactStableId, SourceMarkerLocation
 
     data class Unsupported(val message: String) : ArtifactStableId
     data class Malformed(val message: String) : ArtifactStableId
@@ -17,12 +29,13 @@ sealed interface ArtifactStableId {
 
 object CiEvidenceNavigation {
     fun parseStableId(value: String): ArtifactStableId {
-        if (!value.startsWith(RUST_MARKER_PREFIX)) {
+        val markerPrefix = MARKER_PREFIXES.firstOrNull { value.startsWith(it) }
+        if (markerPrefix == null) {
             val kind = value.substringBefore(':', value).takeIf { it.isNotBlank() }
             return if (kind in JAVA_STYLE_KINDS) {
                 ArtifactStableId.Unsupported(
-                    "Java-style stable ID '$kind' is not supported for external report navigation; " +
-                        "PSI symbols are not resolved."
+                    "Language symbol stable ID '$kind' is not supported for external report navigation; " +
+                        "source symbols are not resolved."
                 )
             } else if (kind in RUST_SYMBOL_KINDS) {
                 ArtifactStableId.Unsupported(
@@ -32,18 +45,20 @@ object CiEvidenceNavigation {
             } else {
                 ArtifactStableId.Unsupported(
                     "Stable ID format is unsupported; expected " +
-                        "'RustMarker:<repository-relative-path>:<one-based-line>:<role>'."
+                        "'RustMarker:<repository-relative-path>:<one-based-line>:<role>' or " +
+                        "'CppMarker:<repository-relative-path>:<one-based-line>:<role>'."
                 )
             }
         }
 
-        val body = value.removePrefix(RUST_MARKER_PREFIX)
+        val markerName = markerPrefix.removeSuffix(":")
+        val body = value.removePrefix(markerPrefix)
         val roleSeparator = body.lastIndexOf(':')
         val lineSeparator = if (roleSeparator > 0) body.lastIndexOf(':', roleSeparator - 1) else -1
         if (roleSeparator <= 0 || lineSeparator <= 0) {
             return ArtifactStableId.Malformed(
-                "Malformed RustMarker stable ID; expected " +
-                    "'RustMarker:<repository-relative-path>:<one-based-line>:<role>'."
+                "Malformed $markerName stable ID; expected " +
+                    "'$markerName:<repository-relative-path>:<one-based-line>:<role>'."
             )
         }
 
@@ -52,18 +67,22 @@ object CiEvidenceNavigation {
         val role = body.substring(roleSeparator + 1)
         val relativePath = normalizeRepositoryRelativePath(rawPath)
             ?: return ArtifactStableId.Malformed(
-                "Malformed RustMarker stable ID: the path must be a safe repository-relative path."
+                "Malformed $markerName stable ID: the path must be a safe repository-relative path."
             )
         val line = rawLine.toIntOrNull()
-            ?: return ArtifactStableId.Malformed("Malformed RustMarker stable ID: line '$rawLine' is not an integer.")
+            ?: return ArtifactStableId.Malformed("Malformed $markerName stable ID: line '$rawLine' is not an integer.")
         if (line < 1) {
-            return ArtifactStableId.Malformed("Malformed RustMarker stable ID: line must be one-based.")
+            return ArtifactStableId.Malformed("Malformed $markerName stable ID: line must be one-based.")
         }
         if (role.isBlank() || role.any { it == '\r' || it == '\n' || it == '\u0000' }) {
-            return ArtifactStableId.Malformed("Malformed RustMarker stable ID: role is missing or invalid.")
+            return ArtifactStableId.Malformed("Malformed $markerName stable ID: role is missing or invalid.")
         }
 
-        return ArtifactStableId.RustMarker(relativePath, line, role)
+        return if (markerPrefix == RUST_MARKER_PREFIX) {
+            ArtifactStableId.RustMarker(relativePath, line, role)
+        } else {
+            ArtifactStableId.CppMarker(relativePath, line, role)
+        }
     }
 
     fun normalizeRepositoryRelativePath(value: String): String? {
@@ -112,6 +131,8 @@ object CiEvidenceNavigation {
     }.distinct()
 
     private const val RUST_MARKER_PREFIX = "RustMarker:"
+    private const val CPP_MARKER_PREFIX = "CppMarker:"
+    private val MARKER_PREFIXES = listOf(RUST_MARKER_PREFIX, CPP_MARKER_PREFIX)
     private val JAVA_STYLE_KINDS = setOf(
         "Annotation",
         "Class",

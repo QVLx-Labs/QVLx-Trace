@@ -3,7 +3,7 @@
 The official QVLx logo is provided in `branding/qvlx.svg`, with a dark-theme variant in `branding/qvlx_dark.svg`, and is used unchanged for plugin and tool-window branding. It is QVLX LLC intellectual property and is not licensed under Apache-2.0.
 
 - Product name: **QVLx Trace**
-- Subtitle: **Requirements Traceability for IntelliJ IDEA**
+- Subtitle: **Requirements Traceability for JetBrains IDEs**
 - Brand: **QVLx Labs**
 - Vendor and legal entity: **QVLX LLC**
 - Copyright: **Copyright 2026 QVLX LLC**

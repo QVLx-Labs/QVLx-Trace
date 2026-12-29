@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added CLion Nova C/C++ tracing with dependency-free Doxygen comment markers,
+  lexical scanning, declaration/definition merging, gutter coverage, name
+  highlighting, marker inspection and quick fixes, tool-window integration,
+  exports, and path-safe `CppMarker:` CI evidence navigation.
+- Added CLion plugin verification, a `runCLion` development task, and a CMake
+  example packaged with the live examples.
 - Rust items declared inside function bodies are now traced, named below the
   function path (for example `crate::module::run::check`), private, and in the
   tests scope when the function is a test.

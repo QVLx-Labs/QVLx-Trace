@@ -22,7 +22,7 @@ UI presentation details and JetBrains internals are not exhaustively specified.
 ## Inputs and outputs
 
 `@Requirements` source plus project state enter through Java PSI and settings;
-Rust markers enter as Rust source text through the platform file index.
+Rust and C/C++ markers enter as source text through the platform file index.
 Outputs are `TraceArtifact` analyses, matrix/review UI, CSV/JSON, local
 baselines, and verifier results. The schema is the portable output boundary.
 
@@ -36,6 +36,7 @@ baselines, and verifier results. The schema is the portable output boundary.
 | Scanner | Finds in-scope classes/methods/optional fields and builds source elements | PSI search and `ScanConfig` |
 | Source scanner extensions | Language-specific scanners merged by the language-neutral scanner façade | `TraceSourceScanner` extension point |
 | Rust scanner and editor support | Lexically parses Rust items and markers; provides gutter, highlighting, and inspection | `RustTraceParser`; `qvlx-rust.xml` |
+| C/C++ scanner and editor support | Lexically parses CLion Nova C/C++ items and markers, merges declarations/definitions, and provides gutter, highlighting, inspection, and quick fixes | `CppTraceParser`; `CppRequirementsScanner`; `qvlx-cpp.xml` |
 | Rust marker crate | Checks `#[requirements(...)]` arguments at compile time; returns items unchanged | `rust/qvlx-trace` proc-macro attribute |
 | Coverage/view logic | Derives advisory states and filter/navigation decisions | UI and `CodeElementInfo` |
 | Trace model | Builds matrix, issues, orphans, links, and conflicts | `TraceArtifact` / `TraceAnalysis` |
@@ -43,12 +44,12 @@ baselines, and verifier results. The schema is the portable output boundary.
 | Scan lifecycle | Coalesces generations and rejects stale results | request/start/accept/finish state |
 | Baseline | Fingerprints, encodes, signs, verifies, and compares | `TraceBaselineEntry` and local key |
 | Verifier | Strictly reads, validates, diffs, and renders JSON evidence | Path or model, exit code |
-| IntelliJ extension wiring | Registers settings and tool window in the core descriptor; Java and Rust inspections, gutter providers, annotators, and scanners in optional descriptors | `plugin.xml`; `qvlx-java.xml`; `qvlx-rust.xml` |
+| IntelliJ extension wiring | Registers settings and tool window in the core descriptor; Java, Rust, and C/C++ editor and scanner features in optional descriptors | `plugin.xml`; `qvlx-java.xml`; `qvlx-rust.xml`; `qvlx-cpp.xml` |
 
 ## Data and control flow
 
 1. A scan request is generation-numbered and waits for IntelliJ smart mode.
-2. A read action runs each registered source scanner (Java PSI, Rust source) with the selected scope.
+2. A read action runs each registered source scanner (Java PSI, Rust/C/C++ source) with the selected scope.
 3. Scan entries are converted to stable trace artifacts.
 4. Policy analysis creates matrix rows, issues, and review priorities.
 5. UI filtering selects displayed artifacts while retaining project-wide reverse
@@ -60,9 +61,12 @@ baselines, and verifier results. The schema is the portable output boundary.
 
 ## Design constraints
 
-- Java and Rust on IntelliJ-platform IDEs only; UI is not a target-runtime service.
+- Java, Rust, and C/C++ on IntelliJ-platform IDEs only; UI is not a target-runtime service.
 - Rust support depends only on platform APIs and source text, not on Rust
   plugin PSI, so markers are read without macro expansion or `cfg` evaluation.
+- CLion Nova exposes no C/C++ frontend symbol PSI. C/C++ support therefore
+  parses project source lexically, does not expand macros or evaluate
+  preprocessor conditions, and must not import CLion language classes.
 - URL resolution accepts configured/explicit HTTPS Jira paths only.
 - Full-project matrix can reference artifacts omitted from a filtered JSON
   artifact list by design.
@@ -70,6 +74,24 @@ baselines, and verifier results. The schema is the portable output boundary.
   a portable signature.
 - A `FULL` traceability state denotes identifier/link presence under the
   current coverage calculation, not requirement satisfaction.
+
+## CLion Nova platform spike
+
+The CLion 2025.3.1 distribution inspected during plugin verification registers:
+
+- frontend language ID `C++`;
+- file types `C/C++` and `C/C++ Header`;
+- C/C++ source and header extensions listed in `CppTraceFiles.SOURCE_EXTENSIONS`;
+- optional host module alias `com.intellij.modules.clion`; and
+- the Nova C/C++ language provider `org.jetbrains.plugins.clion.radler`.
+
+`qvlx-cpp.xml` registers inspection and annotator features by the `C++`
+language string and does not import Nova classes. Gutter integration uses an
+annotation range rather than a token-level line-marker leaf, so no C/C++ PSI
+symbol leaf is required. `verifyPlugin` confirms the dependency graph loads
+against CLion `CL-253.29346.141`; release-specific UI smoke evidence for gutter
+interaction, `FilenameIndex` contents, and `TestSourcesFilter` behavior remains
+required before a release is accepted.
 
 ## Safety/security controls
 

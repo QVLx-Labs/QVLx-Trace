@@ -13,15 +13,16 @@
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        <a href="https://www.qvlx.com">QVLx Labs Requirements Traceability for IntelliJ IDEA and RustRover</a>.<br>
+        <a href="https://www.qvlx.com">QVLx Labs Requirements Traceability for IntelliJ IDEA, RustRover, and CLion</a>.<br>
         <br>
         Links source elements to requirement IDs and Jira issues, with project-configurable framework classifications.<br>
         Features include:<br>
         <ul>
             <li>@Requirements annotation for tagging Java code elements</li>
             <li>#[requirements(...)] attributes and /// @requirements(...) doc markers for Rust items in RustRover</li>
+            <li>Dependency-free @requirements(...) documentation markers for C/C++ items in CLion Nova</li>
             <li>Jira integration with clickable links</li>
-            <li>Framework presets for DO-178B/C, ISO 26262, IEC 62304, IEC 61508/61511, EN 50128, and custom labels</li>
+            <li>Framework presets for DO-178B/C, DO-278A, ISO 26262, DO-254, ARP4754/4761, IEC 62304, IEC 61508/61511/62061, ISO 13849-1, EN 50126/50128/50129/50716, IEC 60880/61513/62138, ECSS, MIL-STD-882, and custom labels</li>
             <li>Project Jira base URL to derive issue links from Jira keys</li>
             <li>Visual indicators in code gutter</li>
             <li>Requirements traceability tool window</li>
@@ -37,9 +38,10 @@
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
-    <!-- Language support is optional so the same plugin installs in IntelliJ IDEA and RustRover. -->
+    <!-- Language support is optional so the same plugin installs in IntelliJ IDEA, RustRover, and CLion. -->
     <depends optional="true" config-file="qvlx-java.xml">com.intellij.modules.java</depends>
     <depends optional="true" config-file="qvlx-rust.xml">com.jetbrains.rust</depends>
+    <depends optional="true" config-file="qvlx-cpp.xml">com.intellij.modules.clion</depends>
 
     <extensionPoints>
         <extensionPoint qualifiedName="com.qvlx.requirements.traceSourceScanner"

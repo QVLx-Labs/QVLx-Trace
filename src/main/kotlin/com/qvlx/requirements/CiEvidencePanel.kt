@@ -340,6 +340,7 @@ class CiEvidencePanel(
         val artifact = selectedArtifact() ?: return
         val location = when (val parsed = CiEvidenceNavigation.parseStableId(artifact.stableId)) {
             is ArtifactStableId.RustMarker -> parsed
+            is ArtifactStableId.CppMarker -> parsed
             is ArtifactStableId.Unsupported -> return showNavigationWarning(parsed.message)
             is ArtifactStableId.Malformed -> return showNavigationWarning(parsed.message)
         }

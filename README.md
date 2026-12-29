@@ -2,8 +2,8 @@
 
 **An open-source engineering review platform from QVLx Labs, operated by QVLX LLC.**
 
-This plugin for IntelliJ IDEA and RustRover links Java and Rust source elements
-to requirement identifiers and Jira issues. A project profile selects the
+This plugin for IntelliJ IDEA, RustRover, and CLion links Java, Rust, and C/C++
+source elements to requirement identifiers and Jira issues. A project profile selects the
 classification vocabulary shown in inspections, gutter icons, the traceability
 table, and reports.
 
@@ -12,13 +12,13 @@ table, and reports.
 The end-user deliverable is one file:
 
 ```text
-qvlx-trace-0.1.0-alpha.2.zip
+qvlx-trace-0.1.0-alpha.9.zip
 ```
 
 Install it with **Settings | Plugins | gear | Install Plugin from Disk...** and
 restart the IDE. Do not extract the ZIP first. The same ZIP installs in
-IntelliJ IDEA and RustRover: Java features load when the IDE has Java support,
-and Rust features load when it has the Rust plugin.
+IntelliJ IDEA, RustRover, and CLion: language features load when the host
+provides their optional module.
 
 For setup, annotation usage, scan scope, exports, and troubleshooting, read the
 [QVLx Trace User Guide](docs/USER_GUIDE.md).
@@ -27,6 +27,7 @@ For setup, annotation usage, scan scope, exports, and troubleshooting, read the
 
 - **@Requirements Annotation**: Tag classes, methods, fields, and constructors with requirement IDs
 - **Rust and RustRover**: Tag Rust functions, methods, types, traits, constants, and statics with `#[requirements(...)]` or a doc-comment marker
+- **C/C++ and CLion Nova**: Tag functions, methods, types, and variables with a dependency-free Doxygen `@requirements(...)` comment marker
 - **Jira Integration**: Resolve Jira URLs and open requirements from the trace tables
 - **Framework Profiles**: Project presets for DO-178B/C, DO-278A, ISO 26262 (including ASIL decomposition), DO-254, ARP4754/4761, IEC 62304/61508/61511/62061, ISO 13849-1, EN 50126/50128/50129/50716, IEC 60880/61513/62138, ECSS, MIL-STD-882, and project-defined taxonomies
 - **Project Settings**: Choose the active standard, define project-specific labels for standards without one universal source-level taxonomy, and configure the Jira base URL
@@ -63,7 +64,7 @@ its compile path.
 
 ```kotlin
 dependencies {
-    implementation("com.qvlx:qvlx-trace-annotations:0.1.0-alpha.2")
+    implementation("com.qvlx:qvlx-trace-annotations:0.1.0-alpha.9")
 }
 ```
 
@@ -73,7 +74,7 @@ If the artifact is available in your approved Maven repository:
 <dependency>
   <groupId>com.qvlx</groupId>
   <artifactId>qvlx-trace-annotations</artifactId>
-  <version>0.1.0-alpha.2</version>
+  <version>0.1.0-alpha.9</version>
 </dependency>
 ```
 
@@ -263,12 +264,51 @@ not traced. Every marker is either traced or reported: the inspection flags a
 marker that is not on a traceable item, such as one on a field, a `let`
 statement, a match arm, inside a macro, or inside `cfg_attr`. Inspection quick
 fixes work on both marker forms: they change only the marker's arguments and
-follow its existing layout.
+follow its existing layout. C/C++ documentation markers offer the same
+marker-value fixes while preserving comment prefixes.
+
+## C/C++ and CLion Nova
+
+CLion 2025.3+ C/C++ support is dependency-free. Place `@requirements(...)`
+on a Doxygen documentation-comment line directly before the declaration:
+
+```cpp
+/// @requirements(
+///     value = ["QVLX-SRS-034", "QVLX-SRS-035"],
+///     jira_urls = "https://qvlx.atlassian.net/browse/KAN-9",
+///     description = "Implements the flight-engine start sequence",
+///     classification = "A"
+/// )
+void FlightController::start();
+```
+
+The recognized forms are `///`, `//!`, `/** ... */`, and `/*! ... */`. The
+grammar is the same as the Rust doc-comment form: positional requirement IDs
+come first, followed by `value`, `jira_urls`, `description`, and
+`classification`; list values use `[...]`. Plain, encoded, and C++ raw string
+literals are accepted. Unsupported targets, malformed arguments, and policy
+gaps appear as inspection findings, with source-preserving quick fixes where
+the marker can be edited safely.
+
+Functions, methods, classes, structs, unions, enums, and namespace/static
+variables are traced. Matching header declarations and source definitions are
+merged by qualified name and normalized parameter list. `static` items,
+anonymous-namespace items, and private members belong to the **Private** scope;
+variables/constants belong to **Fields**; recognized test paths and IDE test
+roots belong to **Tests**. Markers on namespaces, aliases, forward
+declarations, macros, local variables, statements, lambdas, and recognized
+test-framework macros are reported rather than silently skipped.
+
+C/C++ is intentionally lexical because CLion Nova does not expose C/C++ symbol
+PSI. QVLx Trace does not expand macros, evaluate preprocessor branches, resolve
+overloads semantically, or follow includes. A CMake demo is included in
+`cpp/qvlx-trace-example`.
 
 ## Features in Action
 
 ### 1. Gutter Icons
-When you annotate code with `@Requirements` or `#[requirements(...)]`, a trace badge appears in the gutter:
+When you annotate code with `@Requirements`, `#[requirements(...)]`, or an
+`@requirements(...)` C/C++ documentation marker, a trace badge appears in the gutter:
 - **Hover**: View requirement details in tooltip
 - **Click**: Open QVLx Trace and focus the matching element in the tool window
 - **Browser navigation**: Click the Jira Links cell in QVLx Trace, or press **Ctrl+L**
@@ -323,11 +363,16 @@ The verifier accepts the versioned JSON contract only, validates report and matr
 
 After a successful or policy-gap verification, external report requirements can
 navigate to local source when the current project is the matching repository.
-The CI Evidence panel supports repository-relative `RustMarker` locations and
-opens the requirement links supplied by the report; it does not query a remote
-repository.
+The CI Evidence panel supports repository-relative `RustMarker` and
+`CppMarker` locations and opens the requirement links supplied by the report;
+it does not query a remote repository.
 
-When the tool window sees a Java or Rust source, Cargo manifest, module-root, or scan-policy change, it marks the current analysis stale, debounces rapid events, and refreshes in smart mode. Manual **Refresh**, scope changes, and settings apply remain immediate review controls. Exports and baselines are unavailable while analysis is stale or refreshing, preventing publication of mismatched results.
+When the tool window sees a Java, Rust, or C/C++ source, Cargo manifest,
+module-root, or scan-policy change, it marks the current analysis stale,
+debounces rapid events, and refreshes in smart mode. Manual **Refresh**, scope
+changes, and settings apply remain immediate review controls. Exports and
+baselines are unavailable while analysis is stale or refreshing, preventing
+publication of mismatched results.
 
 Inspection quick fixes can insert a requirement-ID placeholder, add or canonicalize the active framework classification, migrate legacy Java `level` to `classification`, add a Jira URL or issue-key placeholder when appropriate, and insert an implementation-rationale placeholder. Java annotations and Rust markers offer the same fixes with the same names and placeholders. Review placeholder values before publishing evidence.
 
@@ -358,6 +403,9 @@ cargo test --manifest-path rust/Cargo.toml --workspace
 To try the plugin in RustRover, run `./gradlew runRustRover`. It downloads the
 RustRover version set by `rustRoverVersion` in `gradle.properties`; pass
 `-PrustRoverPath=<installation directory>` to use a local installation instead.
+Run `./gradlew runCLion` for CLion Nova, or pass `-PclionPath=<installation
+directory>`. Plugin verification covers the IDE versions declared in
+`gradle.properties`.
 
 The tests cover framework-specific classification labels and matching, unspecified classifications, table row conversion after sorting, bidirectional trace indexing, policy gaps, deterministic CSV and JSON reports, report-schema escaping, formula protection, and baseline drift detection.
 
@@ -399,6 +447,9 @@ fully traced, partially traced, and uncovered elements for demonstration.
 The Rust equivalent is the
 [`qvlx-trace-example`](rust/qvlx-trace-example/src/lib.rs) crate; open the
 [`rust`](rust) directory in RustRover to exercise it.
+The C/C++ equivalent is
+[`cpp/qvlx-trace-example`](cpp/qvlx-trace-example); open that directory in
+CLion as a CMake project.
 The examples are developer assets; the public release provides only the plugin
 ZIP.
 

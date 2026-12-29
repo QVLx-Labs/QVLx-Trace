@@ -5,7 +5,7 @@
 For normal use, download only:
 
 ```text
-qvlx-trace-0.1.0-alpha.2.zip
+qvlx-trace-0.1.0-alpha.9.zip
 ```
 
 Do not extract the ZIP before installation. The examples, verifier, and
@@ -15,7 +15,8 @@ use the IntelliJ plugin.
 The plugin ZIP is the only distributable file needed for installation. To trace
 your own Java code, your project must additionally expose the `Requirements`
 annotation on its compile path as described below. Rust code needs either the
-`qvlx-trace` crate or the dependency-free doc-comment marker.
+`qvlx-trace` crate or the dependency-free doc-comment marker. C/C++ code needs
+no dependency because its markers are ordinary documentation comments.
 
 ## Requirements
 
@@ -23,16 +24,17 @@ annotation on its compile path as described below. Rust code needs either the
   compatibility verification
 - For Rust: RustRover 2025.1.6, the verified Rust host, or IntelliJ IDEA with
   the Rust plugin
-- A Java project, or a Rust project with a `Cargo.toml`
+- For C/C++: CLion 2025.3+ with Nova
+- A Java project, a Rust project with a `Cargo.toml`, or a C/C++ project
 - GitHub/Jira access only when you want to open external requirement links
 
-QVLx Trace analyzes Java and Rust source locally. It does not contact Jira to
+QVLx Trace analyzes Java, Rust, and C/C++ source locally. It does not contact Jira to
 fetch requirement content, credentials, status, or descriptions.
 
 ## Install
 
-1. Download `qvlx-trace-0.1.0-alpha.2.zip`.
-2. In IntelliJ IDEA or RustRover, open **Settings | Plugins**.
+1. Download `qvlx-trace-0.1.0-alpha.9.zip`.
+2. In IntelliJ IDEA, RustRover, or CLion, open **Settings | Plugins**.
 3. Select the gear icon, then **Install Plugin from Disk...**.
 4. Select the downloaded ZIP without extracting it.
 5. Restart the IDE when prompted.
@@ -49,7 +51,7 @@ it is available through your approved artifact repository:
 
 ```kotlin
 dependencies {
-    implementation("com.qvlx:qvlx-trace-annotations:0.1.0-alpha.2")
+    implementation("com.qvlx:qvlx-trace-annotations:0.1.0-alpha.9")
 }
 ```
 
@@ -134,6 +136,36 @@ statics, including those declared inside a function body. The inspection
 reports any marker that is not traced, for example one on a field, a `let`
 statement, or inside a macro. See the README for the scope and naming rules.
 
+## Mark C/C++ code
+
+C/C++ markers are dependency-free Doxygen comments:
+
+```cpp
+/// @requirements(
+///     value = ["QVLX-SRS-034", "QVLX-SRS-035"],
+///     jira_urls = "https://qvlx.atlassian.net/browse/KAN-9",
+///     description = "Implements the flight-engine start sequence",
+///     classification = "A"
+/// )
+void FlightController::start();
+```
+
+`///`, `//!`, `/** ... */`, and `/*! ... */` comments are recognized. Put the
+marker directly before a free function, member function, class, struct, union,
+enum, or namespace/static variable. Requirement IDs may be positional; named
+keys are `value`, `jira_urls`, `description`, and `classification`, with list
+values written as `[...]`.
+
+Matching declarations and definitions are merged into one trace element. If
+only one has a marker, that occurrence is the navigation target; marking both
+is an inspection warning. Markers on namespaces, aliases, forward declarations,
+local declarations, statements, lambdas, macros, and test-framework macros are
+reported as unsupported rather than traced.
+
+The C/C++ analyzer is lexical: it does not expand macros, evaluate
+preprocessor conditions, follow includes, or resolve C++ types semantically.
+See `cpp/qvlx-trace-example` for a CMake project that can be opened in CLion.
+
 ## Use the plugin
 
 ### Gutter badge
@@ -167,6 +199,10 @@ statics, and tests include `#[test]` functions, `cfg(test)` modules, and files
 under `tests/` and `benches/`. Rust items declared inside a function body are
 private and belong to the tests scope when the function does; marked ones
 still show a gutter badge outside the scan scope.
+For C/C++, **Private** includes `static` free items, anonymous-namespace items,
+and private members. **Fields** includes namespace-scope and static-member
+variables/constants. **Tests** includes IDE test roots plus conventional
+`test/`, `tests/`, and `unittest/` paths and test filenames.
 
 ## Export
 
@@ -181,14 +217,16 @@ correctness, compliance, or tool qualification.
 
 ### The plugin is installed but no badge appears
 
-- Confirm the project uses Java, or Rust in RustRover or an IDE with the Rust
-  plugin.
+- Confirm the project uses Java, Rust in RustRover or an IDE with the Rust
+  plugin, or C/C++ in CLion Nova 2025.3+.
 - Confirm the annotation's fully qualified name is
   `com.qvlx.requirements.Requirements`.
 - For Rust, confirm the marker is `#[requirements(...)]`,
   `#[qvlx_trace::requirements(...)]`, or a doc-comment line starting with
   `@requirements(`, and that it is not produced by a macro. A marker the
   scanner cannot trace shows an inspection warning that gives the reason.
+- For C/C++, confirm the marker is in a supported Doxygen comment, starts a
+  comment line, and is directly attached to a traced declaration.
 - Confirm the source is in a project/module content root.
 - Open **QVLx Trace** and select **Refresh**.
 - Wait for IntelliJ indexing to finish.

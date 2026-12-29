@@ -1,0 +1,19 @@
+<!-- C/C++ support. Loaded only in CLion Nova. -->
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <localInspection language="C++"
+                         shortName="CppRequirementsMarker"
+                         displayName="C/C++ requirements marker validation"
+                         groupName="QVLx Trace"
+                         enabledByDefault="true"
+                         level="WARNING"
+                         implementationClass="com.qvlx.requirements.CppRequirementsMarkerInspection"/>
+
+        <annotator language="C++"
+                   implementationClass="com.qvlx.requirements.CppRequirementsHighlightingAnnotator"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.qvlx.requirements">
+        <traceSourceScanner implementation="com.qvlx.requirements.CppRequirementsScanner"/>
+    </extensions>
+</idea-plugin>

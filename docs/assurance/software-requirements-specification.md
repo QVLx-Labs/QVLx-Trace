@@ -16,10 +16,10 @@ statement, not a guarantee of target correctness or standards compliance.
 
 ## Scope, roles, inputs, and outputs
 
-The scope is the Java/Rust IntelliJ-platform plugin (IntelliJ IDEA and
-RustRover), the Rust marker crate, and the standalone evidence verifier.
-Inputs are Java PSI data, Rust source text, annotations and markers, settings,
-and JSON evidence; outputs are
+The scope is the Java/Rust/C/C++ IntelliJ-platform plugin (IntelliJ IDEA,
+RustRover, and CLion Nova), the Rust marker crate, and the standalone evidence
+verifier. Inputs are Java PSI data, Rust/C/C++ source text, annotations and
+markers, settings, and JSON evidence; outputs are
 UI state, exports, baselines, verifier findings, and exit codes. Tool owner,
 developer, verifier, and applicant/project authority roles are [TBD].
 
@@ -37,7 +37,7 @@ developer, verifier, and applicant/project authority roles are [TBD].
 | QVLX-SRS-008 | The tool shall canonicalize recognized aliases within the selected profile, ignoring case and separators, and shall not translate a value across profiles. | `ComplianceFrameworks.Profile` | [KAN-13](https://qvlx.atlassian.net/browse/KAN-13) |
 | QVLX-SRS-009 | The project shall be able to require classification, external link, and rationale evidence independently. | `RequirementsComplianceSettings.State` | [KAN-5](https://qvlx.atlassian.net/browse/KAN-5) |
 | QVLX-SRS-010 | The inspection shall report absent identifiers, invalid links/classifications, conflicting classification attributes, and policy-required missing fields. | `RequirementsAnnotationInspection` | [KAN-14](https://qvlx.atlassian.net/browse/KAN-14) |
-| QVLX-SRS-011 | Inspection quick fixes shall preserve source structure and shall use reviewable placeholders when evidence is not known. | `RequirementsAnnotationQuickFixLogic`, `RustMarkerFixer`, `RustMarkerQuickFix` | [KAN-15](https://qvlx.atlassian.net/browse/KAN-15) |
+| QVLX-SRS-011 | Inspection quick fixes shall preserve source structure and shall use reviewable placeholders when evidence is not known. | `RequirementsAnnotationQuickFixLogic`, `RustMarkerFixer`, `CppMarkerFixer` | [KAN-15](https://qvlx.atlassian.net/browse/KAN-15) |
 | QVLX-SRS-012 | The analysis shall group each requirement identifier with its implementing artifacts and their applicable links/classifications. | `TraceabilityAnalysis.evaluateArtifacts` | [KAN-19](https://qvlx.atlassian.net/browse/KAN-19) |
 | QVLX-SRS-013 | The review queue shall report each applicable evidence-gap kind for an artifact once, ordered by defined priority. | `TraceabilityModel.TraceIssueKind` | [KAN-16](https://qvlx.atlassian.net/browse/KAN-16) |
 | QVLX-SRS-014 | The UI shall provide code and external-link navigation for current filtered results. | `RequirementsToolWindowContent` | [KAN-24](https://qvlx.atlassian.net/browse/KAN-24) |
@@ -53,13 +53,18 @@ developer, verifier, and applicant/project authority roles are [TBD].
 | QVLX-SRS-024 | The tool shall use local project PSI/settings for trace analysis and shall not automatically query Jira or other requirement systems. | `README` privacy model; `RequirementsLinks` | [KAN-30](https://qvlx.atlassian.net/browse/KAN-30) |
 | QVLX-SRS-025 | Every user-facing compliance/readiness indication shall be advisory and shall not certify target product compliance or tool qualification. | `README` compliance model; tool limitations | [KAN-28](https://qvlx.atlassian.net/browse/KAN-28) |
 | QVLX-SRS-026 | The tool shall not infer classification criticality from source or target behavior. | `README` compliance model; profile data | [KAN-26](https://qvlx.atlassian.net/browse/KAN-26) |
-| QVLX-SRS-027 | The plugin shall register Java scanning and editor features only when the host IDE provides Java support, and Rust scanning and editor features only when it provides the Rust plugin. | `plugin.xml` optional dependencies; `TraceSourceScanner` | [TBD] |
+| QVLX-SRS-027 | The plugin shall register Java, Rust, and C/C++ scanning and editor features only when the host IDE provides the applicable optional language support. | `plugin.xml` optional dependencies; `TraceSourceScanner` | [TBD] |
 | QVLX-SRS-028 | The tool shall extract requirement IDs, explicit Jira URLs, classification, and implementation rationale from Rust attribute and doc-comment markers on functions, methods, structs, enums, unions, traits, constants, and statics, including items declared inside function bodies. | `RustTraceParser`; `RustRequirementsScanner` | [TBD] |
 | QVLX-SRS-029 | The Rust scanner shall apply the private, test, and field scan-scope options to Rust visibility, test context, and constant/static items. | `RustRequirementsScanner.includes` | [TBD] |
 | QVLX-SRS-030 | The Rust inspection shall report malformed markers, every marker that is not attached to a traced item, and the evidence-policy findings reported for Java annotations. | `RustRequirementsMarkerInspection`; `RustMarkerRules` | [TBD] |
 | QVLX-SRS-031 | The `qvlx-trace` attribute shall reject malformed marker arguments at compile time and shall otherwise return the marked item unchanged. | `rust/qvlx-trace/src/lib.rs` | [TBD] |
 | QVLX-SRS-032 | Under the ISO 26262 profile, the tool shall accept the ASIL decomposition notation `ASIL X(Y)` or `QM(Y)` only where X does not exceed Y, shall rank it as X, and shall preserve the notation in reports. | `ComplianceFrameworks.Profile.classify` | [TBD] |
 | QVLX-SRS-033 | When a classification is invalid in the active profile, the inspection shall name the other standard-defined profiles in which the value is a distinctive label, and shall still report the value as invalid. | `ComplianceFrameworks.frameworksDefining`; `RequirementsAnnotationQuickFixLogic` | [TBD] |
+| QVLX-SRS-034 | C/C++ scanning and editor features shall register only when the host provides CLion Nova support. | `plugin.xml`; `qvlx-cpp.xml` | [TBD] |
+| QVLX-SRS-035 | The C/C++ scanner shall extract supported Doxygen-comment markers on functions, member functions, classes, structs, unions, enums, and namespace/static variables using a lexical, dependency-free source parse. | `CppTraceParser`; `CppRequirementsScanner` | [TBD] |
+| QVLX-SRS-036 | The C/C++ scanner shall apply private, test, and field scope controls using lexical visibility, test paths/names, IDE test roots, and item kind. | `CppRequirementsScanner.includes`; `CppTraceNaming` | [TBD] |
+| QVLX-SRS-037 | The C/C++ inspection shall report malformed markers, unsupported marker targets, duplicate markers, and evidence-policy findings. | `CppRequirementsMarkerInspection`; `CppMarkerRules` | [TBD] |
+| QVLX-SRS-038 | The C/C++ scanner shall merge a declaration and matching definition into one trace artifact, use the marked occurrence for navigation, and warn when both occurrences carry markers. | `CppRequirementsScanner`; `CppTraceParser` | [TBD] |
 
 ## Applicability
 
@@ -83,8 +88,8 @@ test results, verifier outputs, open deviations, and change history.
 
 ## Tool operational requirements (TOR)
 
-Before use, the project shall define: approved version; JDK/IDE; Java/Rust source
-scope; framework; custom labels; policies; Jira URL rules; baseline trust-store
+Before use, the project shall define: approved version; JDK/IDE; Java/Rust/C/C++
+source scope; framework; custom labels; policies; Jira URL rules; baseline trust-store
 ownership; evidence destinations; verifier command; expected exit codes; report
 review responsibility; artifact retention; and change-control authority. These
 are project decisions, currently [TBD].
