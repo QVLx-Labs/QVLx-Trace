@@ -70,8 +70,8 @@ presence, not executable statement or test coverage.
 
 ### 4. Artifact
 
-CI uploads the plugin ZIP, annotation JAR, and verifier distribution. Release
-currently packages the plugin ZIP and annotation JAR as a draft prerelease.
+CI uploads the plugin ZIP, annotation JAR, and verifier distribution. Release currently creates a draft and can publish it as a stable release or
+prerelease based on the workflow input.
 Inventory exact names, include the verifier if required, and calculate hashes.
 
 ### 5. UI evidence and verification
@@ -112,9 +112,9 @@ Retention, backup, permissions, and immutability claims require project policy.
 ### 8. Release
 
 Use [release](release-evidence-checklist.md) and
-[configuration audit](configuration-audit-checklist.md) checklists. Current
-workflow release is manually dispatched and creates a draft prerelease;
-publishing it requires human review/authority [TBD].
+[configuration audit](configuration-audit-checklist.md) checklists. The workflow release is manually dispatched, records whether the candidate is
+a prerelease, and creates a draft; publication requires the release authority's
+review and approval.
 
 ## Applicability and acceptance criteria
 

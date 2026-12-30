@@ -5,7 +5,7 @@
 For normal use, download only:
 
 ```text
-qvlx-trace-0.1.0-alpha.9.zip
+qvlx-trace-0.1.0.zip
 ```
 
 Do not extract the ZIP before installation. The examples, verifier, and
@@ -33,7 +33,7 @@ fetch requirement content, credentials, status, or descriptions.
 
 ## Install
 
-1. Download `qvlx-trace-0.1.0-alpha.9.zip`.
+1. Download `qvlx-trace-0.1.0.zip`.
 2. In IntelliJ IDEA, RustRover, or CLion, open **Settings | Plugins**.
 3. Select the gear icon, then **Install Plugin from Disk...**.
 4. Select the downloaded ZIP without extracting it.
@@ -51,7 +51,7 @@ it is available through your approved artifact repository:
 
 ```kotlin
 dependencies {
-    implementation("com.qvlx:qvlx-trace-annotations:0.1.0-alpha.9")
+    implementation("com.qvlx:qvlx-trace-annotations:0.1.0")
 }
 ```
 

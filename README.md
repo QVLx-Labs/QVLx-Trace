@@ -12,7 +12,7 @@ table, and reports.
 The end-user deliverable is one file:
 
 ```text
-qvlx-trace-0.1.0-alpha.9.zip
+qvlx-trace-0.1.0.zip
 ```
 
 Install it with **Settings | Plugins | gear | Install Plugin from Disk...** and
@@ -64,7 +64,7 @@ its compile path.
 
 ```kotlin
 dependencies {
-    implementation("com.qvlx:qvlx-trace-annotations:0.1.0-alpha.9")
+    implementation("com.qvlx:qvlx-trace-annotations:0.1.0")
 }
 ```
 
@@ -74,7 +74,7 @@ If the artifact is available in your approved Maven repository:
 <dependency>
   <groupId>com.qvlx</groupId>
   <artifactId>qvlx-trace-annotations</artifactId>
-  <version>0.1.0-alpha.9</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 

@@ -14,7 +14,7 @@ Make current capability limits visible for tool-use and qualification decisions.
 
 ## Scope
 
-Evidence-observable limitations of version `0.1.0-alpha.9`/current unreleased
+Evidence-observable limitations of version `0.1.0`
 repository behavior. This is not a claim that the list is exhaustive; project
 issue data and release-specific investigation are required.
 
@@ -41,7 +41,7 @@ list and change trigger.
 | KEL-010 | The verifier checks internal report consistency and policy issues, not truth of requirement links, rationale, or implementation. | Perform independent engineering review. | Verification |
 | KEL-011 | CI currently tests/builds/verifies the plugin and uploads artifacts; it does not call `verifyTraceEvidence` on a project export. | Add project-approved evidence step and gate before relying on it. | Pipeline |
 | KEL-012 | The public release publishes only the plugin ZIP; examples, verifier, annotations, and verification evidence remain engineering artifacts. | Retain internal evidence separately from the end-user download. | Release |
-| KEL-013 | UI exports and settings depend on IDE version/PSI behavior; repository verification targets IntelliJ IDEA Community 2025.1.4.1, RustRover 2025.1.6, and CLion 2025.3.1. Manual CLion UI operation still requires release-specific evidence. | Reverify any supported-host change and retain CLion smoke-test evidence. | Environment |
+| KEL-013 | UI exports and settings depend on IDE version/PSI behavior; repository verification targets IntelliJ IDEA Community 2025.1.4.1, RustRover 2025.1.6, and CLion 2025.3.1. CLion 2026.3.2.1 was additionally installed and smoke-run for the 0.1.0 implementation. | Reverify any supported-host change and retain smoke-test evidence. | Environment |
 | KEL-014 | No runtime, target compiler, multicore, timing, memory, or interference analysis is performed. | Obtain target-specific evidence. | Assurance boundary |
 | KEL-015 | Rust markers are read lexically: macros are not expanded, `cfg` predicates are not evaluated, and `#[path]` modules are not followed, so macro-generated items and markers are not traced and inactive `cfg` variants are reported. Markers inside a macro invocation or `cfg_attr`, and on items in `const` initializers, fields, variants, statements, or expressions are reported by the inspection rather than traced. | Keep traced Rust items and markers in literal source; review inspection warnings and `cfg` variants in the export. | Detection |
 | KEL-016 | Rust element names derive from the nearest Cargo `[package] name` and file layout; `[lib] name`, `#[path]`, and re-exports are not resolved, and same-named `cfg` variants receive a suffix. | Use names consistently within a baseline; review renames as changed traces. | Data |
@@ -52,7 +52,7 @@ list and change trigger.
 | KEL-021 | C/C++ overload and declaration identity is source-derived; semantic types, conversion equivalence, implicit declarations, export macros, and templates can be ambiguous. | Review names and baseline drift after parser-ambiguous edits. | Data |
 | KEL-022 | Header/source merging uses qualified lexical names and normalized parameter text; it cannot follow includes or resolve language linkage, translation-unit aliases, or semantic overrides. | Keep declaration and definition spellings consistent and review duplicates. | Data |
 | KEL-023 | `.h` files are parsed as the common C/C++ lexical subset; language mode and ambiguous plain-C versus C++ constructs are not inferred. | Use unambiguous declarations and inspect parser warnings. | Detection |
-| KEL-024 | CLion C/C++ editor annotations use the Nova `C++` language registration; manual smoke evidence is required for each selected CLion release. | Run the documented CLion Nova checklist before release acceptance. | Environment |
+| KEL-024 | CLion C/C++ editor annotations use the Nova `C++` language registration; release support is bounded by verified hosts and retained smoke evidence. | Run the documented CLion Nova checklist when accepting a new CLion release line. | Environment |
 
 ## Applicability and acceptance criteria
 

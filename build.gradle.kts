@@ -57,10 +57,10 @@ intellijPlatform {
         }
 
         changeNotes = """
-            CLion Nova support: dependency-free C/C++ documentation markers for functions,
-            methods, types, and variables, with gutter coverage, marker inspection, quick
-            fixes, source navigation, and QVLx trace reports. Java and language-specific
-            support remain optional so the plugin installs in each supported IDE.
+            QVLx Trace 0.1.0 is the first official release for IntelliJ IDEA, RustRover,
+            and CLion. It adds CLion Nova C/C++ tracing alongside Java and Rust, with
+            source navigation, inspections, gutter coverage, quick fixes, and review
+            evidence. Language modules remain optional across supported IDEs.
         """.trimIndent()
     }
 

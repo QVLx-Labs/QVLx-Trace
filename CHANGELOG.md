@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.0 — 2026-12-29
+
+First official release for IntelliJ IDEA, RustRover, and CLion.
+
 - Added CLion Nova C/C++ tracing with dependency-free Doxygen comment markers,
   lexical scanning, declaration/definition merging, gutter coverage, name
   highlighting, marker inspection and quick fixes, tool-window integration,
