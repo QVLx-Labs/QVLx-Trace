@@ -28,39 +28,9 @@ class CppRequirementsScanner : TraceSourceScanner {
         config: RequirementsScanner.ScanConfig
     ): List<RequirementsScanner.CodeElementInfo> {
         if (!CppTraceFiles.isSupportedHost()) return emptyList()
-        val projectFiles = mutableListOf<Occurrence>()
-        val manager = PsiManager.getInstance(project)
-        CppTraceFiles.SOURCE_EXTENSIONS.sorted().forEach { extension ->
-            FilenameIndex.getAllFilesByExt(
-                project,
-                extension,
-                GlobalSearchScope.projectScope(project)
-            ).sortedBy(VirtualFile::getPath).forEach { file ->
-                ProgressManager.checkCanceled()
-                if (CppTraceFiles.isGeneratedBuildFile(file)) return@forEach
-                val psiFile = manager.findFile(file) ?: return@forEach
-                val location = CppTraceFiles.location(project, file)
-                CppTraceFiles.analysis(psiFile).items.forEach { item ->
-                    projectFiles += Occurrence(item, file, psiFile, location)
-                }
-            }
-        }
-
-        val merged = projectFiles
-            .groupBy { occurrence ->
-                val internalPath = if (occurrence.item.isFileLocal) occurrence.location.relativePath else ""
-                occurrence.item.kind.elementType +
-                    "\u0000" + occurrence.item.declarationKey +
-                    "\u0000" + occurrence.item.conditions.joinToString("\u0000") +
-                    "\u0000" + internalPath
-            }
-            .values
-            .map(::merge)
-            .filter { includes(it, config) }
-        val names = uniqueNames(merged)
         val pointers = SmartPointerManager.getInstance(project)
-        return merged.mapIndexed { index, candidate ->
-            element(project, pointers, candidate, names[index])
+        return scanPlan(project, config).map { plan ->
+            element(project, pointers, plan.representative, plan.fullyQualifiedName)
         }
     }
 
@@ -70,6 +40,45 @@ class CppRequirementsScanner : TraceSourceScanner {
         val psiFile: PsiFile,
         val location: CppTraceFiles.Location
     )
+
+    private data class MergePlan(
+        val representative: Occurrence,
+        val contributors: List<Occurrence>
+    )
+
+    private data class ScanPlan(
+        val representative: Occurrence,
+        val contributors: List<Occurrence>,
+        val fullyQualifiedName: String
+    )
+
+    private fun scanPlan(project: Project, config: RequirementsScanner.ScanConfig): List<ScanPlan> {
+        val projectFiles = mutableListOf<Occurrence>()
+        val manager = PsiManager.getInstance(project)
+        CppTraceFiles.SOURCE_EXTENSIONS.sorted().forEach { extension ->
+            FilenameIndex.getAllFilesByExt(project, extension, GlobalSearchScope.projectScope(project))
+                .sortedBy(VirtualFile::getPath)
+                .forEach { file ->
+                    ProgressManager.checkCanceled()
+                    if (CppTraceFiles.isGeneratedBuildFile(file)) return@forEach
+                    val psiFile = manager.findFile(file) ?: return@forEach
+                    val location = CppTraceFiles.location(project, file)
+                    CppTraceFiles.analysis(psiFile).items.forEach { item ->
+                        projectFiles += Occurrence(item, file, psiFile, location)
+                    }
+                }
+        }
+        val groups = projectFiles.groupBy { occurrence ->
+            baseMergeIdentity(occurrence) +
+                if (!occurrence.item.isFileLocal) "" else "\u0000${occurrence.location.relativePath}"
+        }.values.map { contributors -> MergePlan(merge(contributors), contributors) }
+        val names = uniqueNames(groups.map(MergePlan::representative))
+        return groups.mapIndexedNotNull { index, group ->
+            if (includes(group.representative, config)) {
+                ScanPlan(group.representative, group.contributors, names[index])
+            } else null
+        }
+    }
 
     private fun merge(occurrences: List<Occurrence>): Occurrence {
         val declaration = occurrences.minWithOrNull(
@@ -83,12 +92,23 @@ class CppRequirementsScanner : TraceSourceScanner {
             .filter { it.item.visibilityKnown }
             .map { it.item.isPublic }
             .distinct()
-        return if (knownVisibility.isNotEmpty()) {
-            selected.copy(item = selected.item.copy(isPublic = knownVisibility.all { it }))
-        } else {
-            selected
-        }
+        val explicitlyExternal = occurrences.any { it.item.hasExplicitExtern }
+        val externallyLinked = explicitlyExternal && selected.item.kind == CppTraceParser.ItemKind.CONSTANT
+        val public = if (knownVisibility.isNotEmpty()) knownVisibility.all { it } else selected.item.isPublic
+        return selected.copy(
+            item = selected.item.copy(
+                isPublic = public || externallyLinked,
+                isInternalLinkage = selected.item.isInternalLinkage && !externallyLinked,
+                isStatic = selected.item.isStatic && !externallyLinked,
+                hasExplicitExtern = selected.item.hasExplicitExtern || explicitlyExternal
+            )
+        )
     }
+
+    private fun baseMergeIdentity(occurrence: Occurrence): String =
+        occurrence.item.kind.elementType +
+            "\u0000" + occurrence.item.declarationKey +
+            "\u0000" + occurrence.item.conditions.joinToString("\u0000")
 
     companion object {
         fun includes(candidate: Occurrence, config: RequirementsScanner.ScanConfig): Boolean {
@@ -125,6 +145,19 @@ class CppRequirementsScanner : TraceSourceScanner {
                 }
             return names
         }
+
+        internal fun scannedIdentity(
+            project: Project,
+            file: VirtualFile,
+            item: CppTraceParser.Item,
+            config: RequirementsScanner.ScanConfig
+        ): String? = CppRequirementsScanner().scanPlan(project, config).firstOrNull { plan ->
+            plan.contributors.any { occurrence ->
+                occurrence.file == file &&
+                    occurrence.item.startOffset == item.startOffset &&
+                    occurrence.item.endOffset == item.endOffset
+            }
+        }?.fullyQualifiedName
 
         private fun element(
             project: Project,

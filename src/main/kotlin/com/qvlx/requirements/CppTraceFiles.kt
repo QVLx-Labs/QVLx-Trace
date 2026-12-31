@@ -43,7 +43,15 @@ object CppTraceFiles {
             NOTHING_TRACED
         } else {
             CachedValuesManager.getCachedValue(file, ANALYSIS_KEY) {
-                CachedValueProvider.Result.create(CppTraceParser.parse(file.viewProvider.contents), file)
+                val mode = if (file.virtualFile?.extension?.lowercase() in setOf("c", "i", "m")) {
+                    CppTraceParser.LanguageMode.C
+                } else {
+                    CppTraceParser.LanguageMode.CPP
+                }
+                CachedValueProvider.Result.create(
+                    CppTraceParser.parse(file.viewProvider.contents, mode),
+                    file
+                )
             }
         }
 

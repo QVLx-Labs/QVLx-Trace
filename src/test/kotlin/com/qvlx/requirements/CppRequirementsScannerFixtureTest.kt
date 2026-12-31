@@ -63,11 +63,57 @@ class CppRequirementsScannerFixtureTest {
         )
         fixture.addFileToProject("src/private.c", "static void helper(void) {}")
         fixture.addFileToProject("src/other.c", "static void helper(void) {}")
+        fixture.addFileToProject(
+            "src/constants_a.cpp",
+            "const int file_constant = 1;\nextern const int shared_constant = 2;"
+        )
+        fixture.addFileToProject(
+            "src/constants_b.cpp",
+            "const int file_constant = 3;\nextern const int shared_constant = 4;"
+        )
+        fixture.addFileToProject(
+            "src/reconciled.cpp",
+            """
+            extern const int reconciled_constant;
+            /// @requirements("QVLX-SRS-040")
+            const int reconciled_constant = 5;
+            """.trimIndent()
+        )
+        fixture.addFileToProject("src/extern_only.cpp", "extern const int isolated_collision;")
+        fixture.addFileToProject("src/internal_collision.cpp", "const int isolated_collision = 7;")
+        fixture.addFileToProject("src/constants_a.c", "const int c_external = 1;")
+        fixture.addFileToProject("src/constants_b.c", "const int c_external = 2;")
+        fixture.addFileToProject("src/constants_a.i", "const int preprocessed_c = 1;")
+        fixture.addFileToProject("src/constants_b.i", "const int preprocessed_c = 2;")
+        fixture.addFileToProject("src/constants_a.m", "const int objc_c = 1;")
+        fixture.addFileToProject("src/constants_b.m", "const int objc_c = 2;")
+        fixture.addFileToProject("src/constants_a.ii", "const int preprocessed_cpp = 1;")
+        fixture.addFileToProject("src/constants_b.ii", "const int preprocessed_cpp = 2;")
+        fixture.addFileToProject("src/constants_a.mm", "const int objc_cpp = 1;")
+        fixture.addFileToProject("src/constants_b.mm", "const int objc_cpp = 2;")
         fixture.addFileToProject("tests/engine_test.cpp", "void engine_test_case() {}")
         fixture.addFileToProject("cmake-build-debug/generated.cpp", "void generated();")
         fixture.addFileToProject(
             "src/conditions.cpp",
             "#if FEATURE_A\nvoid conditional();\n#else\nvoid conditional(int value);\n#endif"
+        )
+        fixture.addFileToProject(
+            "src/condition_suffix.cpp",
+            "#if FEATURE_B\nvoid duplicated_condition();\n#else\nvoid duplicated_condition();\n#endif"
+        )
+        fixture.addFileToProject(
+            "src/condition_scope.cpp",
+            """
+            #if FEATURE_PUBLIC
+            class ScopeOwner {
+                public: void scoped_condition();
+            };
+            #else
+            class ScopeOwner {
+                private: void scoped_condition();
+            };
+            #endif
+            """.trimIndent()
         )
         PsiTestUtil.addSourceRoot(fixture.module, fixture.tempDirFixture.findOrCreateDir(""))
     }
@@ -121,6 +167,152 @@ class CppRequirementsScannerFixtureTest {
         assertTrue(names.any { it.endsWith("engine_test_case()") }, names.toString())
         assertTrue(names.any { it.endsWith("Engine::LIMIT") }, names.toString())
         assertEquals(2, names.count { it.endsWith("::helper()") }, names.toString())
+    }
+
+    @Test
+    fun `scanner identities distinguish internal constants across files`() {
+        val elements = scan(
+            RequirementsScanner.ScanConfig(
+                includePrivateMethods = true,
+                includeFields = true
+            )
+        )
+
+        assertEquals(
+            2,
+            elements.count { it.fullyQualifiedName.endsWith("::file_constant") },
+            elements.map { it.fullyQualifiedName }.toString()
+        )
+        assertEquals(
+            1,
+            elements.count { it.fullyQualifiedName == "shared_constant" },
+            elements.map { it.fullyQualifiedName }.toString()
+        )
+        assertEquals(
+            1,
+            elements.count { it.fullyQualifiedName == "c_external" },
+            elements.map { it.fullyQualifiedName }.toString()
+        )
+        listOf("preprocessed_c", "objc_c").forEach { name ->
+            assertEquals(
+                1,
+                elements.count { it.fullyQualifiedName == name },
+                elements.map { it.fullyQualifiedName }.toString()
+            )
+        }
+        listOf("preprocessed_cpp", "objc_cpp").forEach { name ->
+            assertEquals(
+                2,
+                elements.count { it.fullyQualifiedName.endsWith("::$name") },
+                elements.map { it.fullyQualifiedName }.toString()
+            )
+        }
+    }
+
+    @Test
+    fun `external declaration reconciles with marked Cpp definition`() {
+        val elements = scan(
+            RequirementsScanner.ScanConfig(
+                includePrivateMethods = true,
+                includeFields = true
+            )
+        )
+        val reconciled = elements.single {
+            it.fullyQualifiedName == "reconciled_constant"
+        }
+
+        assertTrue(reconciled.hasRequirements)
+        assertEquals(listOf("QVLX-SRS-040"), reconciled.requirementIds)
+    }
+
+    @Test
+    fun `external declaration in another file does not merge internal constant`() {
+        val elements = scan(
+            RequirementsScanner.ScanConfig(
+                includePrivateMethods = true,
+                includeFields = true
+            )
+        )
+        val collision = elements.filter { it.elementName == "isolated_collision" }
+
+        assertEquals(2, collision.size, elements.map { it.fullyQualifiedName }.toString())
+        assertTrue(collision.any { it.fullyQualifiedName == "isolated_collision" })
+        assertTrue(collision.any {
+            it.fullyQualifiedName.endsWith("src/internal_collision.cpp::isolated_collision")
+        })
+    }
+
+    @Test
+    fun `header and definition clicks resolve same merged identity`() {
+        val header = requireNotNull(
+            fixture.tempDirFixture.findOrCreateDir("src").findChild("engine.hpp")
+        )
+        val definition = requireNotNull(
+            fixture.tempDirFixture.findOrCreateDir("src").findChild("engine.cpp")
+        )
+        val identities = ReadAction.compute<List<String?>, RuntimeException> {
+            listOf(header, definition).map { file ->
+                val psiFile = requireNotNull(fixture.psiManager.findFile(file))
+                val start = CppTraceFiles.analysis(psiFile).items.single { it.name == "start" }
+                CppRequirementsScanner.scannedIdentity(
+                    fixture.project,
+                    file,
+                    start,
+                    RequirementsScanner.ScanConfig()
+                )
+            }
+        }
+
+        assertEquals(
+            listOf("flight::Engine::start(int)", "flight::Engine::start(int)"),
+            identities
+        )
+    }
+
+    @Test
+    fun `scanned identity matches suffixed source occurrence`() {
+        val file = requireNotNull(
+            fixture.tempDirFixture.findOrCreateDir("src").findChild("condition_suffix.cpp")
+        )
+        val identity = ReadAction.compute<String?, RuntimeException> {
+            val psiFile = requireNotNull(fixture.psiManager.findFile(file))
+            val item = CppTraceFiles.analysis(psiFile).items.first {
+                it.name == "duplicated_condition"
+            }
+            CppRequirementsScanner.scannedIdentity(fixture.project, file, item, RequirementsScanner.ScanConfig())
+        }
+
+        assertEquals("duplicated_condition() [#if (FEATURE_B)]", identity)
+    }
+
+    @Test
+    fun `scanned identity is stable when private scope is toggled`() {
+        val file = requireNotNull(
+            fixture.tempDirFixture.findOrCreateDir("src").findChild("condition_scope.cpp")
+        )
+        val identities = ReadAction.compute<Pair<String?, String?>, RuntimeException> {
+            val psiFile = requireNotNull(fixture.psiManager.findFile(file))
+            val item = CppTraceFiles.analysis(psiFile).items.first {
+                it.name == "scoped_condition" && it.isPublic
+            }
+            CppRequirementsScanner.scannedIdentity(
+                fixture.project,
+                file,
+                item,
+                RequirementsScanner.ScanConfig()
+            ) to CppRequirementsScanner.scannedIdentity(
+                fixture.project,
+                file,
+                item,
+                RequirementsScanner.ScanConfig(includePrivateMethods = true)
+            )
+        }
+
+        assertEquals(
+            "ScopeOwner::scoped_condition() [#if (FEATURE_PUBLIC)]",
+            identities.first
+        )
+        assertEquals(identities.first, identities.second)
     }
 
     @Test

@@ -146,14 +146,24 @@ class CppRequirementsHighlightingAnnotator : Annotator {
         private fun navigate() {
             val virtualFile = file.virtualFile ?: return
             val location = CppTraceFiles.location(file.project, virtualFile)
+            val isTestSource = item.isTest || CppTraceNaming.isTestPath(
+                location.relativePath,
+                virtualFile.name
+            )
+            val fullyQualifiedName = CppRequirementsScanner.scannedIdentity(
+                file.project,
+                virtualFile,
+                item,
+                RequirementsScanner.ScanConfig(
+                    includePrivateMethods = !item.isPublic,
+                    includeTestClasses = isTestSource,
+                    includeFields = item.kind.isValue
+                )
+            ) ?: return
             val target = RequirementsTableNavigationHandler(
                 file.project,
-                CppTraceNaming.qualifiedName(location.relativePath, item),
-                isTestSource = item.isTest ||
-                    CppTraceNaming.isTestPath(
-                        location.relativePath,
-                        virtualFile.name
-                    ),
+                fullyQualifiedName,
+                isTestSource = isTestSource,
                 isField = item.kind.isValue,
                 isPrivate = !item.isPublic,
                 isProjectSource = ProjectFileIndex.getInstance(file.project).isInContent(virtualFile)

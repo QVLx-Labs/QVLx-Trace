@@ -1,6 +1,7 @@
 package com.qvlx.requirements
 
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.roots.GeneratedSourcesFilter
 import com.intellij.openapi.roots.TestSourcesFilter
 import com.intellij.psi.PsiAnnotation
 import com.intellij.psi.PsiClass
@@ -149,18 +150,25 @@ class JavaRequirementsScanner : TraceSourceScanner {
     }
 
     private fun isGeneratedClass(psiClass: PsiClass): Boolean {
-        return psiClass.name?.contains("Generated") == true ||
-            psiClass.annotations.any { it.qualifiedName?.contains("Generated") == true }
+        val file = psiClass.containingFile?.virtualFile
+        return !psiClass.isPhysical ||
+            (file != null && GeneratedSourcesFilter.isGeneratedSourceByAnyFilter(file, psiClass.project)) ||
+            psiClass.annotations.any { it.qualifiedName in GENERATED_ANNOTATIONS }
     }
 
-    private fun isSyntheticMethod(method: PsiMethod): Boolean {
-        // Skip synthetic methods (like enum values(), valueOf(), etc.)
-        return method.name in listOf("values", "valueOf") ||
-            method.name.startsWith("access$") ||
-            method.name.contains("$")
+    companion object {
+        private val GENERATED_ANNOTATIONS = setOf(
+            "javax.annotation.Generated",
+            "javax.annotation.processing.Generated",
+            "jakarta.annotation.Generated",
+            "lombok.Generated",
+            "org.immutables.value.Generated"
+        )
+
+        internal fun isSyntheticMethod(method: PsiMethod): Boolean =
+            !method.isPhysical || method.nameIdentifier == null
     }
 
-    private fun getAnnotationValue(annotation: PsiAnnotation, attributeName: String): String {
-        return RequirementsAnnotationValues.stringValue(annotation, attributeName)
-    }
+    private fun getAnnotationValue(annotation: PsiAnnotation, attributeName: String): String =
+        RequirementsAnnotationValues.stringValue(annotation, attributeName)
 }

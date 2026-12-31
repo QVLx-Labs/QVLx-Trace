@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.1.1 — 2026-12-30
+
+- Fixed C/C++ declaration/definition identity for top-level `const` value
+  parameters, internally linked C++ `const`/`constexpr` variables, and braced
+  lambda initializers so false or duplicate trace elements are not produced.
+- Fixed Rust gutter navigation for mutually exclusive `cfg` alternatives.
+- Removed Java false-positive generated/synthetic name heuristics while
+  preserving actual synthetic-element filtering.
+- Added Java gutter support for annotated and uncovered constructors,
+  interfaces, and annotation types.
+- Restored source navigation for normal Java/Rust/C++ symbol IDs from imported
+  QVLx Trace evidence reports by resolving them through the current project
+  scan.
+
 ## 0.1.0 — 2026-12-29
 
 First official release for IntelliJ IDEA, RustRover, and CLion.

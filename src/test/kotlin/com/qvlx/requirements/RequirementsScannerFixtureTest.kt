@@ -152,6 +152,74 @@ class RequirementsScannerFixtureTest {
     }
 
     @Test
+    fun `scanner keeps ordinary generated and dollar-named declarations`() {
+        fixture.addFileToProject(
+            "src/com/example/generated/GeneratedReport.java",
+            """
+            package com.example.generated;
+
+            import com.qvlx.requirements.Requirements;
+
+            public class GeneratedReport {
+                @Requirements("REQ-VALUES")
+                public void values() {}
+
+                @Requirements("REQ-VALUE")
+                public static String valueOf(int value) { return Integer.toString(value); }
+
+                @Requirements("REQ-ACCESS")
+                public static void access${'$'}bridge() {}
+
+                public void cash${'$'}flow() {}
+            }
+            """.trimIndent()
+        )
+        fixture.addFileToProject(
+            "src/com/example/generated/MachineGenerated.java",
+            """
+            package com.example.generated;
+
+            @javax.annotation.processing.Generated("fixture")
+            public class MachineGenerated {
+                public void omitted() {}
+            }
+            """.trimIndent()
+        )
+        fixture.addFileToProject(
+            "src/com/example/generated/JakartaGenerated.java",
+            """
+            package com.example.generated;
+
+            @jakarta.annotation.Generated("fixture")
+            public class JakartaGenerated {
+                public void omitted() {}
+            }
+            """.trimIndent()
+        )
+
+        val entries = scan()
+
+        assertTrue(entries.any { it.fullyQualifiedName == "com.example.generated.GeneratedReport" })
+        assertTrue(
+            setOf(
+                "com.example.generated.GeneratedReport.values()",
+                "com.example.generated.GeneratedReport.valueOf(int)",
+                "com.example.generated.GeneratedReport.access${'$'}bridge()",
+                "com.example.generated.GeneratedReport.cash${'$'}flow()"
+            ).all { name -> entries.any { it.fullyQualifiedName == name } },
+            entries.map { it.fullyQualifiedName }.toString()
+        )
+        assertFalse(
+            entries.any { it.fullyQualifiedName.startsWith("com.example.generated.MachineGenerated") },
+            entries.map { it.fullyQualifiedName }.toString()
+        )
+        assertFalse(
+            entries.any { it.fullyQualifiedName.startsWith("com.example.generated.JakartaGenerated") },
+            entries.map { it.fullyQualifiedName }.toString()
+        )
+    }
+
+    @Test
     fun `inspection reports invalid and policy missing annotation evidence`() {
         RequirementsComplianceSettings.getInstance(fixture.project).update(
             "DO178C",
@@ -303,6 +371,88 @@ class RequirementsScannerFixtureTest {
     }
 
     @Test
+    fun `gutters cover constructors interfaces and annotation declarations`() {
+        val constructors = fixture.addFileToProject(
+            "src/com/qvlx/demo/Constructed.java",
+            """
+            package com.qvlx.demo;
+
+            import com.qvlx.requirements.Requirements;
+
+            public class Constructed {
+                @Requirements(
+                    value = "REQ-CTOR",
+                    jiraUrls = "https://qvlx.atlassian.net/browse/REQ-CTOR"
+                )
+                public Constructed() {}
+
+                public void execute() {}
+            }
+            """.trimIndent()
+        ) as PsiJavaFile
+        val contract = fixture.addFileToProject(
+            "src/com/qvlx/demo/Contract.java",
+            """
+            package com.qvlx.demo;
+
+            import com.qvlx.requirements.Requirements;
+
+            @Requirements("REQ-CONTRACT")
+            public interface Contract {
+                void execute();
+            }
+            """.trimIndent()
+        ) as PsiJavaFile
+        val policy = fixture.addFileToProject(
+            "src/com/qvlx/demo/Policy.java",
+            """
+            package com.qvlx.demo;
+
+            public @interface Policy {
+                String code();
+            }
+            """.trimIndent()
+        ) as PsiJavaFile
+        val rows = scan().associateBy { it.fullyQualifiedName }
+
+        ReadAction.run<RuntimeException> {
+            val constructed = constructors.classes.single()
+            val constructorMarker = markerTarget(requireNotNull(constructed.constructors.single().nameIdentifier))
+            val classMarker = requireNotNull(
+                RequirementsLineMarkerProvider().getLineMarkerInfo(requireNotNull(constructed.nameIdentifier))
+            )
+            assertEquals("com.qvlx.demo.Constructed.Constructed()", constructorMarker)
+            assertTrue(
+                classMarker.lineMarkerTooltip?.contains("(Aggregate from 2 methods)") == true,
+                classMarker.lineMarkerTooltip
+            )
+
+            val contractClass = contract.classes.single()
+            assertEquals(
+                "com.qvlx.demo.Contract",
+                markerTarget(requireNotNull(contractClass.nameIdentifier))
+            )
+            assertEquals(
+                "com.qvlx.demo.Contract.execute()",
+                markerTarget(requireNotNull(contractClass.methods.single().nameIdentifier))
+            )
+
+            val policyClass = policy.classes.single()
+            assertEquals(
+                "com.qvlx.demo.Policy",
+                markerTarget(requireNotNull(policyClass.nameIdentifier))
+            )
+            assertEquals(
+                "com.qvlx.demo.Policy.code()",
+                markerTarget(requireNotNull(policyClass.methods.single().nameIdentifier))
+            )
+        }
+        assertTrue(rows.containsKey("com.qvlx.demo.Constructed.Constructed()"))
+        assertTrue(rows.containsKey("com.qvlx.demo.Contract"))
+        assertTrue(rows.containsKey("com.qvlx.demo.Policy"))
+    }
+
+    @Test
     fun `local and anonymous classes use javac binary names in scans and gutters`() {
         val file = fixture.addFileToProject(
             "src/com/qvlx/demo/LocalProbe.java",
@@ -389,5 +539,13 @@ class RequirementsScannerFixtureTest {
             }
             """.trimIndent()
         )
+    }
+
+    private fun markerTarget(identifier: com.intellij.psi.PsiIdentifier): String {
+        val marker = requireNotNull(RequirementsLineMarkerProvider().getLineMarkerInfo(identifier))
+        val handler = marker.navigationHandler as RequirementsTableNavigationHandler
+        return handler.javaClass.getDeclaredField("elementName")
+            .apply { isAccessible = true }
+            .get(handler) as String
     }
 }

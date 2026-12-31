@@ -29,7 +29,7 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
         // Only process method names, class names, and field names
         val shouldProcess = when (parent) {
             is PsiMethod -> element == parent.nameIdentifier
-            is PsiClass -> element == parent.nameIdentifier && !parent.isInterface && !parent.isAnnotationType
+            is PsiClass -> element == parent.nameIdentifier
             is PsiField -> element == parent.nameIdentifier
             else -> false
         }
@@ -40,11 +40,9 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
 
         // Skip private/synthetic methods for classes to reduce clutter
         if (parent is PsiMethod) {
-            if (parent.hasModifierProperty(PsiModifier.PRIVATE)) {
-                return null
-            }
-            // Skip constructors
-            if (parent.isConstructor) {
+            if (parent.hasModifierProperty(PsiModifier.PRIVATE) ||
+                JavaRequirementsScanner.isSyntheticMethod(parent)
+            ) {
                 return null
             }
         }
@@ -139,9 +137,7 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
      * 0% = no requirements, 50% = requirements but no Jira, 100% = full traceability
      */
     private fun calculateClassCoverage(psiClass: PsiClass): RequirementsCoverageCalculator.CoverageLevel {
-        val publicMethods = psiClass.methods.filter {
-            !it.isConstructor && !it.hasModifierProperty(PsiModifier.PRIVATE)
-        }
+        val publicMethods = traceableMethods(psiClass)
 
         if (publicMethods.isEmpty()) {
             return RequirementsCoverageCalculator.CoverageLevel.NONE
@@ -184,9 +180,7 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
 
         val candidates = buildList {
             RequirementsAnnotationApi.findRequirementsAnnotation(psiClass)?.let(::add)
-            psiClass.methods.filterNot {
-                it.isConstructor || it.hasModifierProperty(PsiModifier.PRIVATE)
-            }.forEach { method ->
+            traceableMethods(psiClass).forEach { method ->
                 RequirementsAnnotationApi.findRequirementsAnnotation(method)?.let(::add)
             }
         }
@@ -213,9 +207,7 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
 
         // Coverage info - show exact percentage for classes
         if (element is PsiClass) {
-            val publicMethods = element.methods.filter {
-                !it.isConstructor && !it.hasModifierProperty(PsiModifier.PRIVATE)
-            }
+            val publicMethods = traceableMethods(element)
 
             var totalCoveragePercentage = 0
             publicMethods.forEach { method ->
@@ -269,9 +261,7 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
 
         // Method breakdown for classes
         if (element is PsiClass) {
-            val publicMethods = element.methods.filter {
-                !it.isConstructor && !it.hasModifierProperty(PsiModifier.PRIVATE)
-            }
+            val publicMethods = traceableMethods(element)
             val fullCoverage = publicMethods.count { method ->
                 val annotation = RequirementsAnnotationApi.findRequirementsAnnotation(method)
                 if (annotation != null) {
@@ -302,5 +292,11 @@ class RequirementsLineMarkerProvider : LineMarkerProvider {
 
         return parts.joinToString("\n")
     }
+
+    private fun traceableMethods(psiClass: PsiClass): List<PsiMethod> =
+        psiClass.methods.filter {
+            !it.hasModifierProperty(PsiModifier.PRIVATE) &&
+                !JavaRequirementsScanner.isSyntheticMethod(it)
+        }
 
 }

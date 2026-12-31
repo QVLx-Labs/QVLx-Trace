@@ -41,13 +41,16 @@ class RustRequirementsScanner : TraceSourceScanner {
                 val psiFile = psiManager.findFile(file) ?: return@forEach
                 val location = locator.locate(file)
                 RustTraceFiles.analysis(psiFile).items
-                    .filter { includes(it, location.isTestPath, config) }
                     .forEach { candidates += Candidate(it, file, psiFile, location) }
             }
         val names = qualifiedNames(candidates)
         val pointers = SmartPointerManager.getInstance(project)
-        return candidates.mapIndexed { index, candidate ->
-            element(project, pointers, candidate, names[index])
+        return candidates.mapIndexedNotNull { index, candidate ->
+            if (includes(candidate.item, candidate.location.isTestPath, config)) {
+                element(project, pointers, candidate, names[index])
+            } else {
+                null
+            }
         }
     }
 
@@ -105,6 +108,21 @@ class RustRequirementsScanner : TraceSourceScanner {
             item.kind.isType -> true
             else -> item.isPublic || config.includePrivateMethods
         }
+
+        /**
+         * Resolves through the production scan so duplicate `cfg`/source identities
+         * use exactly the same FQN that appears in the trace table.
+         */
+        internal fun scannedIdentity(
+            project: Project,
+            file: VirtualFile,
+            item: RustTraceParser.Item,
+            config: RequirementsScanner.ScanConfig
+        ): String? = RustRequirementsScanner().scan(project, config).firstOrNull { entry ->
+            entry.virtualFile == file &&
+                entry.startOffset == item.startOffset &&
+                entry.endOffset == item.endOffset
+        }?.fullyQualifiedName
 
         /**
          * Qualified names, made unique when `cfg` alternatives or macro-free duplicates

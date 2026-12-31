@@ -14,7 +14,7 @@ Make current capability limits visible for tool-use and qualification decisions.
 
 ## Scope
 
-Evidence-observable limitations of version `0.1.0`
+Evidence-observable limitations of version `0.1.1`
 repository behavior. This is not a claim that the list is exhaustive; project
 issue data and release-specific investigation are required.
 

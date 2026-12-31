@@ -74,19 +74,23 @@ class CiEvidenceNavigationTest {
     }
 
     @Test
-    fun `Java style stable IDs produce explicit unsupported results`() {
+    fun `Java style stable IDs resolve through the current project scan`() {
         val parsed = CiEvidenceNavigation.parseStableId("Method:com.example.Service.run()")
 
-        assertTrue(parsed is ArtifactStableId.Unsupported)
-        assertTrue((parsed as ArtifactStableId.Unsupported).message.contains("Language symbol stable ID"))
+        assertEquals(
+            ArtifactStableId.ProjectSymbol("Method:com.example.Service.run()"),
+            parsed
+        )
     }
 
     @Test
-    fun `Rust symbol stable IDs from Trace Workspace exports produce explicit unsupported results`() {
+    fun `Rust symbol stable IDs from Trace Workspace exports resolve through the current project scan`() {
         val parsed = CiEvidenceNavigation.parseStableId("Function:flight_demo::calculate_altitude")
 
-        assertTrue(parsed is ArtifactStableId.Unsupported)
-        assertTrue((parsed as ArtifactStableId.Unsupported).message.contains("Rust symbol stable ID 'Function'"))
+        assertEquals(
+            ArtifactStableId.ProjectSymbol("Function:flight_demo::calculate_altitude"),
+            parsed
+        )
     }
 
     @Test

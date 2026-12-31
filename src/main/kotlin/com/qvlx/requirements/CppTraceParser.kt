@@ -31,6 +31,7 @@ object CppTraceParser {
     }
 
     enum class MarkerSyntax { DOC_COMMENT }
+    enum class LanguageMode { C, CPP }
     enum class OwnerKind { CLASS, STRUCT, UNION }
 
     data class Problem(val message: String, val startOffset: Int, val endOffset: Int)
@@ -75,7 +76,9 @@ object CppTraceParser {
         val hasBody: Boolean,
         val declarationKey: String,
         val marker: Marker?,
-        val visibilityKnown: Boolean = true
+        val visibilityKnown: Boolean = true,
+        val isInternalLinkage: Boolean = false,
+        val hasExplicitExtern: Boolean = false
     ) {
         val modulePath: List<String> get() = namespacePath
         val preprocessorContext: List<String> get() = conditions
@@ -83,7 +86,8 @@ object CppTraceParser {
         val normalizedParameters: String get() = parameterTypes
         val cfg: List<String> get() = conditions
         val isFileLocal: Boolean
-            get() = ownerType == null && (isStatic || "(anonymous namespace)" in namespacePath)
+            get() = ownerType == null &&
+                (isInternalLinkage || isStatic || "(anonymous namespace)" in namespacePath)
     }
 
     data class StrayMarker(val marker: Marker, val reason: String)
@@ -92,7 +96,10 @@ object CppTraceParser {
         fun itemAtName(offset: Int): Item? = itemsByNameOffset[offset]
     }
 
-    fun parse(source: CharSequence): Result = ItemParser(source).parse()
+    fun parse(
+        source: CharSequence,
+        languageMode: LanguageMode = LanguageMode.CPP
+    ): Result = ItemParser(source, languageMode).parse()
 
     internal enum class TokenType { IDENT, STRING, LITERAL, PUNCT, DOC, PREPROCESSOR }
 
@@ -405,12 +412,16 @@ object CppTraceParser {
         val hasBody: Boolean
     )
 
-    private class ItemParser(private val source: CharSequence) {
+    private class ItemParser(
+        private val source: CharSequence,
+        private val languageMode: LanguageMode
+    ) {
         private val tokens = lex(source)
         private val items = mutableListOf<Item>()
         private val attached = mutableSetOf<Int>()
         private val markerByOffset: Map<Int, Marker> by lazy(::allMarkers)
         private val contexts = preprocessorContexts()
+        private val externalConstants = mutableSetOf<Pair<String, List<String>>>()
 
         fun parse(): Result {
             if (tokens.isNotEmpty()) parseScope(0, tokens.size, Context(emptyList()))
@@ -537,7 +548,7 @@ object CppTraceParser {
                 return type.endIndex + 1
             }
 
-            val terminator = declarationTerminator(declaration, to)
+            val terminator = declarationTerminator(declaration, to, context)
             val function = findFunction(declaration, terminator, context)
             if (function != null && !isTestMacro(function.name)) {
                 addFunction(function, context, itemStart, markers)
@@ -675,6 +686,7 @@ object CppTraceParser {
                     tokens[i].isPunct("<") -> angle++
                     tokens[i].isPunct(">") && angle > 0 -> angle--
                     tokens[i].isPunct(">>") && angle > 0 -> angle = (angle - 2).coerceAtLeast(0)
+                    tokens[i].isPunct("{") && angle == 0 -> i = matching(i, terminator)
                     tokens[i].isPunct("(") && angle == 0 -> {
                         val close = matching(i, terminator)
                         topLevelParens += i to close
@@ -866,6 +878,8 @@ object CppTraceParser {
             val base = functionPath(module = context.modulePath, owner = owner, name = function.name)
             val key = "$base(${function.normalizedParameters})" + function.qualifiers.let { if (it.isEmpty()) "" else " $it" }
             val inClass = context.owner != null
+            val internalLinkage = owner == null &&
+                (function.isStatic || isAnonymousNamespace(context.modulePath))
             add(
                 Item(
                     kind = function.kind,
@@ -877,7 +891,7 @@ object CppTraceParser {
                     namespacePath = context.modulePath,
                     ownerType = owner?.typeName,
                     isPublic = when {
-                        owner == null -> !function.isStatic && !isAnonymousNamespace(context.modulePath)
+                        owner == null -> !internalLinkage
                         inClass -> context.access == Access.PUBLIC
                         else -> true
                     },
@@ -888,7 +902,8 @@ object CppTraceParser {
                     hasBody = function.hasBody,
                     declarationKey = key,
                     marker = attach(markers),
-                    visibilityKnown = owner == null || inClass
+                    visibilityKnown = owner == null || inClass,
+                    isInternalLinkage = internalLinkage
                 )
             )
         }
@@ -903,17 +918,33 @@ object CppTraceParser {
             if (start >= terminator || tokens[start].isIdent("typedef") ||
                 tokens[start].isIdent("using") || tokens[start].isIdent("static_assert")
             ) return false
-            if (context.owner != null && !containsKeyword(start, terminator, "static")) return false
             val pieces = commaPieces(start, terminator)
             val variables = pieces.mapNotNull { range -> variableName(start, range.first, range.last + 1) }
             if (variables.isEmpty()) return false
+            val specifierEnd = sharedDeclarationSpecifierEnd(start, indexOfToken(variables.first()))
+            if (context.owner != null && !containsKeyword(start, specifierEnd, "static")) return false
+            val hasConstSpecifier = containsTopLevelKeyword(start, specifierEnd, "const")
+            val hasConstexprSpecifier = containsTopLevelKeyword(start, specifierEnd, "constexpr")
+            val hasExplicitExtern = containsTopLevelKeyword(start, specifierEnd, "extern")
             variables.forEachIndexed { index, name ->
                 val marker = if (index == 0) attach(markers) else markers.firstOrNull()
                 val owner = context.owner ?: variableOwner(pieces[index].first, indexOfToken(name))
                 val key = variablePath(context.modulePath, owner, name.text)
+                val conditions = contexts.getOrElse(indexOfToken(name)) { emptyList() }
+                val externalIdentity = key to conditions
+                val linkedByPriorExtern = (hasConstSpecifier || hasConstexprSpecifier) &&
+                    !hasExplicitExtern &&
+                    externalIdentity in externalConstants
+                val internalLinkage = !linkedByPriorExtern && owner == null && namespaceVariableHasInternalLinkage(
+                    start,
+                    specifierEnd,
+                    context.modulePath
+                )
+                if (hasExplicitExtern && (hasConstSpecifier || hasConstexprSpecifier)) {
+                    externalConstants += externalIdentity
+                }
                 items += Item(
-                    kind = if (containsKeyword(start, terminator, "const") ||
-                        containsKeyword(start, terminator, "constexpr")
+                    kind = if (hasConstSpecifier || hasConstexprSpecifier
                     ) ItemKind.CONSTANT else ItemKind.VARIABLE,
                     name = name.text,
                     nameOffset = name.start,
@@ -923,22 +954,40 @@ object CppTraceParser {
                     namespacePath = context.modulePath,
                     ownerType = owner?.typeName,
                     isPublic = when {
-                        owner == null -> !containsKeyword(start, terminator, "static") &&
-                            !isAnonymousNamespace(context.modulePath)
+                        owner == null -> !internalLinkage
                         context.owner != null -> context.access == Access.PUBLIC
                         else -> true
                     },
-                    isStatic = owner != null || containsKeyword(start, terminator, "static"),
+                    isStatic = owner != null || containsTopLevelKeyword(start, specifierEnd, "static"),
                     isTest = isTestContext(contexts.getOrElse(indexOfToken(name)) { emptyList() }),
-                    conditions = contexts.getOrElse(indexOfToken(name)) { emptyList() },
+                    conditions = conditions,
                     parameterTypes = "",
                     hasBody = false,
                     declarationKey = key,
                     marker = marker,
-                    visibilityKnown = owner == null || context.owner != null
+                    visibilityKnown = owner == null || context.owner != null,
+                    isInternalLinkage = internalLinkage,
+                    hasExplicitExtern = hasExplicitExtern || linkedByPriorExtern
                 )
             }
             return true
+        }
+
+        private fun namespaceVariableHasInternalLinkage(
+            start: Int,
+            terminator: Int,
+            modulePath: List<String>
+        ): Boolean {
+            if (containsTopLevelKeyword(start, terminator, "static") || isAnonymousNamespace(modulePath)) return true
+            if (containsTopLevelKeyword(start, terminator, "extern") ||
+                containsTopLevelKeyword(start, terminator, "inline")
+            ) {
+                return false
+            }
+            if (languageMode == LanguageMode.C) return false
+            return containsTopLevelKeyword(start, terminator, "constexpr") ||
+                (containsTopLevelKeyword(start, terminator, "const") &&
+                    !containsTopLevelKeyword(start, terminator, "volatile"))
         }
 
         private fun variableName(declarationStart: Int, pieceStart: Int, pieceEnd: Int): Token? {
@@ -1049,20 +1098,66 @@ object CppTraceParser {
             while (end > from && tokens[end - 1].isPunct("]")) end--
             var name = -1
             if (end > from && tokens[end - 1].type == TokenType.IDENT &&
-                tokens[end - 1].text !in TYPE_NAME_KEYWORDS
+                tokens[end - 1].text !in TYPE_NAME_KEYWORDS &&
+                tokens[end - 1].text !in DECLARATOR_QUALIFIER_KEYWORDS
             ) {
                 if (end - from > 1) {
                     val preceding = tokens[end - 2]
-                    if ((preceding.type == TokenType.IDENT &&
-                            preceding.text !in DECLARATOR_QUALIFIER_KEYWORDS) ||
-                        preceding.isPunct("*") ||
-                        preceding.isPunct("&") || preceding.isPunct("&&") || preceding.isPunct(">") ||
-                        preceding.isPunct("]") || preceding.isPunct(")")
-                    ) name = end - 1
+                    val precedingIdentifiesName = when {
+                        preceding.isIdent("const") || preceding.isIdent("volatile") ->
+                            (from until end - 2).any { tokens[it].text !in DECLARATION_PREFIXES }
+                        preceding.text in setOf("class", "struct", "union", "enum", "typename") ->
+                            false
+                        preceding.type == TokenType.IDENT -> true
+                        else -> preceding.isPunct("*") ||
+                            preceding.isPunct("&") || preceding.isPunct("&&") || preceding.isPunct(">") ||
+                            preceding.isPunct("]") || preceding.isPunct(")")
+                    }
+                    if (precedingIdentifiesName) name = end - 1
                 }
             }
             if (name >= 0) end = name
-            return normalizeTypeText(renderTokens(from, end))
+            return normalizeTypeText(renderNormalizedType(from, end))
+        }
+
+        private fun renderNormalizedType(from: Int, to: Int): String {
+            val topLevelCv = mutableListOf<Int>()
+            val topLevelPointers = mutableListOf<Int>()
+            var hasTopLevelReference = false
+            var depth = 0
+            var angle = 0
+            var i = from
+            while (i < to) {
+                val token = tokens[i]
+                if (depth == 0 && angle == 0) {
+                    if (token.isIdent("const") || token.isIdent("volatile")) topLevelCv += i
+                    if (token.isPunct("*")) topLevelPointers += i
+                    if (token.isPunct("&") || token.isPunct("&&")) hasTopLevelReference = true
+                }
+                if (depth == 0) {
+                    if (token.isPunct("<")) angle++
+                    else if (token.isPunct(">") && angle > 0) angle--
+                    else if (token.isPunct(">>") && angle > 0) angle = (angle - 2).coerceAtLeast(0)
+                }
+                if (isOpen(token)) {
+                    depth++
+                    i++
+                    continue
+                }
+                if (token.isPunct(")") || token.isPunct("]") || token.isPunct("}")) {
+                    depth--
+                }
+                i++
+            }
+            val removed = when {
+                hasTopLevelReference -> emptySet()
+                topLevelPointers.isEmpty() -> topLevelCv.toSet()
+                else -> topLevelCv.filter { it > topLevelPointers.last() }.toSet()
+            }
+            if (removed.isEmpty()) return renderTokens(from, to)
+            return (from until to)
+                .filterNot(removed::contains)
+                .joinToString(" ") { tokens[it].text }
         }
 
         private fun normalizeTypeText(text: String): String = text
@@ -1089,7 +1184,7 @@ object CppTraceParser {
             return parts.joinToString(" ")
         }
 
-        private fun declarationTerminator(start: Int, to: Int): Int {
+        private fun declarationTerminator(start: Int, to: Int, context: Context? = null): Int {
             var angle = 0
             var i = start
             while (i < to) {
@@ -1099,7 +1194,10 @@ object CppTraceParser {
                     token.isPunct(">") && angle > 0 -> angle--
                     token.isPunct(">>") && angle > 0 -> angle = (angle - 2).coerceAtLeast(0)
                     token.isPunct("(") || token.isPunct("[") -> i = matching(i, to)
-                    angle == 0 && token.isPunct("{") -> return i
+                    angle == 0 && token.isPunct("{") -> {
+                        if (context != null && isFunctionBodyBrace(start, i, context)) return i
+                        i = matching(i, to)
+                    }
                     angle == 0 && token.isPunct(";") -> return i
                     angle == 0 && token.type == TokenType.PREPROCESSOR -> return i.coerceAtMost(to - 1)
                 }
@@ -1108,9 +1206,85 @@ object CppTraceParser {
             return (to - 1).coerceAtLeast(start)
         }
 
+        private fun declarationSpecifierEnd(start: Int, to: Int): Int {
+            var angle = 0
+            var i = start
+            while (i < to) {
+                when {
+                    tokens[i].isPunct("<") -> angle++
+                    tokens[i].isPunct(">") && angle > 0 -> angle--
+                    tokens[i].isPunct(">>") && angle > 0 -> angle = (angle - 2).coerceAtLeast(0)
+                    angle == 0 && (tokens[i].isPunct("=") || tokens[i].isPunct("{")) -> return i
+                    angle == 0 && (tokens[i].isPunct("(") || tokens[i].isPunct("[")) ->
+                        i = matching(i, to)
+                }
+                i++
+            }
+            return to
+        }
+
+        private fun sharedDeclarationSpecifierEnd(start: Int, firstDeclaratorName: Int): Int {
+            var angle = 0
+            var i = start
+            while (i < firstDeclaratorName) {
+                when {
+                    tokens[i].isPunct("<") -> angle++
+                    tokens[i].isPunct(">") && angle > 0 -> angle--
+                    tokens[i].isPunct(">>") && angle > 0 -> angle = (angle - 2).coerceAtLeast(0)
+                    angle == 0 && (tokens[i].isPunct("*") ||
+                        tokens[i].isPunct("&") || tokens[i].isPunct("&&")) -> return i
+                    angle == 0 && tokens[i].isPunct("(") -> {
+                        val typeExpression =
+                            i > start && tokens[i - 1].text in DECLARATION_TYPE_EXPRESSION_NAMES
+                        if (!typeExpression) return i
+                        i = matching(i, firstDeclaratorName)
+                    }
+                    angle == 0 && tokens[i].isPunct("[") -> i = matching(i, firstDeclaratorName)
+                }
+                i++
+            }
+            return firstDeclaratorName
+        }
+
+        private fun isFunctionBodyBrace(start: Int, brace: Int, context: Context): Boolean {
+            var angle = 0
+            var i = start
+            while (i < brace) {
+                when {
+                    tokens[i].isPunct("<") -> angle++
+                    tokens[i].isPunct(">") && angle > 0 -> angle--
+                    tokens[i].isPunct(">>") && angle > 0 -> angle = (angle - 2).coerceAtLeast(0)
+                    angle == 0 && tokens[i].isPunct("=") -> return false
+                    angle == 0 && tokens[i].isPunct("(") -> {
+                        val close = matching(i, brace)
+                        if (close < brace &&
+                            !isPointerDeclarator(start, i) &&
+                            callableName(start, i, context) != null
+                        ) {
+                            val initializerColon = (close + 1 until brace).firstOrNull {
+                                tokens[it].isPunct(":")
+                            }
+                            if (initializerColon == null) return true
+                            val previous = tokens.getOrNull(brace - 1)
+                            return previous?.let {
+                                it.isPunct(")") || it.isPunct("}") || it.isPunct("]")
+                            } == true
+                        }
+                        i = close
+                    }
+                    isOpen(tokens[i]) && angle == 0 -> i = matching(i, brace)
+                }
+                i++
+            }
+            return false
+        }
+
         private fun isVariableScope(start: Int, end: Int, context: Context): Boolean {
             if (context.insideFunction) return false
-            if (containsKeyword(start, end, "return") || containsKeyword(start, end, "using")) return false
+            val declarationEnd = declarationSpecifierEnd(start, end)
+            if (containsKeyword(start, declarationEnd, "return") ||
+                containsKeyword(start, declarationEnd, "using")
+            ) return false
             return context.owner == null || containsKeyword(start, end, "static")
         }
 
@@ -1340,6 +1514,26 @@ object CppTraceParser {
         private fun containsKeyword(from: Int, to: Int, keyword: String): Boolean =
             (from until to).any { tokens[it].isIdent(keyword) }
 
+        private fun containsTopLevelKeyword(from: Int, to: Int, keyword: String): Boolean {
+            var depth = 0
+            var angle = 0
+            var i = from
+            while (i < to) {
+                val token = tokens[i]
+                if (depth == 0 && angle == 0 && token.isIdent(keyword)) return true
+                if (token.isPunct("<")) angle++
+                else if (token.isPunct(">") && angle > 0) angle--
+                else if (token.isPunct(">>") && angle > 0) angle = (angle - 2).coerceAtLeast(0)
+                else if (isOpen(token)) {
+                    depth++
+                } else if (token.isPunct(")") || token.isPunct("]") || token.isPunct("}")) {
+                    depth--
+                }
+                i++
+            }
+            return false
+        }
+
         private fun isTestContext(context: List<String>) = context.any { "test" in it.lowercase() }
         private fun isAnonymousNamespace(path: List<String>) = "(anonymous namespace)" in path
         private fun onlyWhitespace(from: Int, to: Int): Boolean =
@@ -1519,6 +1713,9 @@ object CppTraceParser {
     private val DECLARATION_PREFIXES = setOf(
         "inline", "static", "extern", "constexpr", "consteval", "constinit", "friend", "virtual",
         "explicit", "typedef", "const", "volatile", "mutable", "thread_local", "export"
+    )
+    private val DECLARATION_TYPE_EXPRESSION_NAMES = setOf(
+        "decltype", "sizeof", "alignof", "alignas", "__attribute__", "__declspec", "noexcept"
     )
     private val NON_FUNCTION_NAME_KEYWORDS = setOf(
         "if", "for", "while", "switch", "catch", "sizeof", "alignof", "decltype", "static_assert",

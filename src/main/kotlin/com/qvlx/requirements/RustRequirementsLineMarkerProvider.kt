@@ -136,10 +136,21 @@ class RustTraceNavigationHandler : GutterIconNavigationHandler<PsiElement> {
         val project = element.project
         val file = element.containingFile?.virtualFile ?: return null
         val location = RustTraceFiles.CrateLocator(project).locate(file)
+        val isTestSource = item.isTest || location.isTestPath
+        val fullyQualifiedName = RustRequirementsScanner.scannedIdentity(
+            project,
+            file,
+            item,
+            RequirementsScanner.ScanConfig(
+                includePrivateMethods = !item.isPublic,
+                includeTestClasses = isTestSource,
+                includeFields = item.kind.isValue
+            )
+        ) ?: return null
         return RequirementsTableNavigationHandler(
             project,
-            RustTraceNaming.qualifiedName(location.modulePath, item),
-            isTestSource = item.isTest || location.isTestPath,
+            fullyQualifiedName,
+            isTestSource = isTestSource,
             isField = item.kind.isValue,
             isPrivate = !item.isPublic,
             isProjectSource = file.isValid && ProjectFileIndex.getInstance(project).isInContent(file)

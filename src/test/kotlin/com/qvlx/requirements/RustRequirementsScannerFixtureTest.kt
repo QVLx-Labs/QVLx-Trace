@@ -69,6 +69,13 @@ class RustRequirementsScannerFixtureTest {
             #[cfg(windows)]
             pub fn platform() {}
 
+            #[cfg(target_os = "linux")]
+            #[requirements("QVLX-SRS-VISIBILITY")]
+            pub fn shared_visibility() {}
+
+            #[cfg(target_os = "windows")]
+            fn shared_visibility() {}
+
             pub const LIMIT: u8 = 3;
             """.trimIndent()
         )
@@ -178,6 +185,54 @@ class RustRequirementsScannerFixtureTest {
         assertTrue(text.startsWith("#[requirements(value"), text)
         assertTrue(text.endsWith("pub fn calculate_altitude() -> f64 { 0.0 }"), text)
         assertTrue(altitude.virtualFile!!.path.endsWith("src/lib.rs"))
+    }
+
+    @Test
+    fun `navigation uses the suffixed identity of duplicate cfg items`() {
+        val file = fixture.tempDirFixture.findOrCreateDir("src").findChild("lib.rs")
+        ReadAction.run<RuntimeException> {
+            val items = RustTraceFiles.analysis(requireNotNull(fixture.psiManager.findFile(requireNotNull(file))))
+                .items.filter { it.name == "platform" }
+            val identities = items.mapNotNull {
+                RustRequirementsScanner.scannedIdentity(
+                    fixture.project,
+                    requireNotNull(file),
+                    it,
+                    RequirementsScanner.ScanConfig()
+                )
+            }
+
+            assertEquals(
+                listOf(
+                    "flight_demo::platform [cfg(unix)]",
+                    "flight_demo::platform [cfg(windows)]"
+                ),
+                identities
+            )
+        }
+    }
+
+    @Test
+    fun `qualified names stay stable when private scope changes`() {
+        val publicOnly = scan(RequirementsScanner.ScanConfig())
+            .single { it.requirementIds == listOf("QVLX-SRS-VISIBILITY") }
+        val withPrivate = scan(RequirementsScanner.ScanConfig(includePrivateMethods = true))
+            .single { it.startOffset == publicOnly.startOffset && it.virtualFile == publicOnly.virtualFile }
+
+        assertEquals(
+            """flight_demo::shared_visibility [cfg(target_os = "linux")]""",
+            publicOnly.fullyQualifiedName
+        )
+        assertEquals(publicOnly.fullyQualifiedName, withPrivate.fullyQualifiedName)
+        assertEquals(
+            setOf(
+                """flight_demo::shared_visibility [cfg(target_os = "linux")]""",
+                """flight_demo::shared_visibility [cfg(target_os = "windows")]"""
+            ),
+            scan(RequirementsScanner.ScanConfig(includePrivateMethods = true))
+                .filter { it.elementName == "shared_visibility()" }
+                .mapTo(mutableSetOf()) { it.fullyQualifiedName }
+        )
     }
 
     @Test

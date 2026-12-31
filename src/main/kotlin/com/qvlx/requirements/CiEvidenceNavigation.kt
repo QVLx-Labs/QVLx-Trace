@@ -23,6 +23,7 @@ sealed interface ArtifactStableId {
         override val role: String
     ) : ArtifactStableId, SourceMarkerLocation
 
+    data class ProjectSymbol(val stableId: String) : ArtifactStableId
     data class Unsupported(val message: String) : ArtifactStableId
     data class Malformed(val message: String) : ArtifactStableId
 }
@@ -32,16 +33,11 @@ object CiEvidenceNavigation {
         val markerPrefix = MARKER_PREFIXES.firstOrNull { value.startsWith(it) }
         if (markerPrefix == null) {
             val kind = value.substringBefore(':', value).takeIf { it.isNotBlank() }
-            return if (kind in JAVA_STYLE_KINDS) {
-                ArtifactStableId.Unsupported(
-                    "Language symbol stable ID '$kind' is not supported for external report navigation; " +
-                        "source symbols are not resolved."
-                )
-            } else if (kind in RUST_SYMBOL_KINDS) {
-                ArtifactStableId.Unsupported(
-                    "Rust symbol stable ID '$kind' is not supported for external report navigation; " +
-                        "symbols are not resolved. Open the item from the Trace Workspace instead."
-                )
+            return if (kind != null &&
+                kind in PROJECT_SYMBOL_KINDS &&
+                value.length > kind.length + 1
+            ) {
+                ArtifactStableId.ProjectSymbol(value)
             } else {
                 ArtifactStableId.Unsupported(
                     "Stable ID format is unsupported; expected " +
@@ -143,5 +139,7 @@ object CiEvidenceNavigation {
         "Method",
         "Package"
     )
-    private val RUST_SYMBOL_KINDS = RustTraceParser.ItemKind.entries.map { it.elementType }.toSet() - JAVA_STYLE_KINDS
+    private val RUST_SYMBOL_KINDS = RustTraceParser.ItemKind.entries.map { it.elementType }.toSet()
+    private val CPP_SYMBOL_KINDS = CppTraceParser.ItemKind.entries.map { it.elementType }.toSet()
+    private val PROJECT_SYMBOL_KINDS = JAVA_STYLE_KINDS + RUST_SYMBOL_KINDS + CPP_SYMBOL_KINDS
 }

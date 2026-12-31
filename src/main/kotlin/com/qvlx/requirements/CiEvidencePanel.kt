@@ -13,6 +13,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.util.SystemInfo
+import com.intellij.openapi.util.Computable
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VfsUtilCore
@@ -50,7 +51,8 @@ import javax.swing.SwingConstants
 
 class CiEvidencePanel(
     private val project: Project,
-    private val exportProjectEvidence: () -> Unit
+    private val exportProjectEvidence: () -> Unit,
+    private val findProjectEntries: (String) -> List<RequirementsScanner.CodeElementInfo> = { emptyList() }
 ) : Disposable {
     private val currentPathField = JTextField()
     private val baselinePathField = JTextField()
@@ -341,6 +343,7 @@ class CiEvidencePanel(
         val location = when (val parsed = CiEvidenceNavigation.parseStableId(artifact.stableId)) {
             is ArtifactStableId.RustMarker -> parsed
             is ArtifactStableId.CppMarker -> parsed
+            is ArtifactStableId.ProjectSymbol -> return openProjectSymbol(parsed.stableId)
             is ArtifactStableId.Unsupported -> return showNavigationWarning(parsed.message)
             is ArtifactStableId.Malformed -> return showNavigationWarning(parsed.message)
         }
@@ -396,6 +399,47 @@ class CiEvidencePanel(
             showNavigationWarning("Source file '${location.relativePath}' could not be opened.")
         } else {
             statusLabel.text = "Opened ${location.relativePath}:${location.line}"
+        }
+    }
+
+    private fun openProjectSymbol(stableId: String) {
+        if (reportIsFromDifferentRepository()) {
+            showNavigationWarning(
+                "This report is from another repository. Open the matching project before opening source."
+            )
+            return
+        }
+        val matches = findProjectEntries(stableId)
+        if (matches.isEmpty()) {
+            return showNavigationWarning(
+                "Source symbol '$stableId' is not in the current project scan. " +
+                    "Enable the matching scan scope and refresh, then retry."
+            )
+        }
+        if (matches.size > 1) {
+            return showNavigationWarning(
+                "Source symbol '$stableId' is ambiguous across the languages in the current project. " +
+                    "Open the matching source from the Trace Workspace instead."
+            )
+        }
+        val entry = matches.single()
+        val file = entry.virtualFile?.takeIf { it.isValid && !it.isDirectory }
+            ?: return showNavigationWarning("The scanned source file for '$stableId' is unavailable.")
+        val range = ApplicationManager.getApplication().runReadAction(
+            Computable { RequirementsScanner.liveNavigationRange(entry) }
+        )
+            ?: return showNavigationWarning("The scanned source element for '$stableId' no longer exists.")
+        val document = FileDocumentManager.getInstance().getDocument(file)
+            ?: return showNavigationWarning("Source file '${file.name}' cannot be opened as text.")
+        val offset = range.startOffset.coerceIn(0, document.textLength)
+        val editor = FileEditorManager.getInstance(project).openTextEditor(
+            OpenFileDescriptor(project, file, offset),
+            true
+        )
+        if (editor == null) {
+            showNavigationWarning("Source file '${file.name}' could not be opened.")
+        } else {
+            statusLabel.text = "Opened ${entry.elementName}"
         }
     }
 

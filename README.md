@@ -12,7 +12,7 @@ table, and reports.
 The end-user deliverable is one file:
 
 ```text
-qvlx-trace-0.1.0.zip
+qvlx-trace-0.1.1.zip
 ```
 
 Install it with **Settings | Plugins | gear | Install Plugin from Disk...** and
@@ -64,7 +64,7 @@ its compile path.
 
 ```kotlin
 dependencies {
-    implementation("com.qvlx:qvlx-trace-annotations:0.1.0")
+    implementation("com.qvlx:qvlx-trace-annotations:0.1.1")
 }
 ```
 
@@ -74,7 +74,7 @@ If the artifact is available in your approved Maven repository:
 <dependency>
   <groupId>com.qvlx</groupId>
   <artifactId>qvlx-trace-annotations</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 
@@ -364,7 +364,8 @@ The verifier accepts the versioned JSON contract only, validates report and matr
 After a successful or policy-gap verification, external report requirements can
 navigate to local source when the current project is the matching repository.
 The CI Evidence panel supports repository-relative `RustMarker` and
-`CppMarker` locations and opens the requirement links supplied by the report;
+`CppMarker` locations, resolves normal Java/Rust/C/C++ symbol IDs against the
+current project scan, and opens the requirement links supplied by the report;
 it does not query a remote repository.
 
 When the tool window sees a Java, Rust, or C/C++ source, Cargo manifest,

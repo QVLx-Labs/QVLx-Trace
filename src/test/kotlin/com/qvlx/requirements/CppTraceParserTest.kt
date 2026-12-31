@@ -270,6 +270,148 @@ class CppTraceParserTest {
         assertEquals(2, items.size)
         assertEquals(listOf("set(int*,int)"), items.map { it.declarationKey }.distinct())
     }
+
+    @Test
+    fun `top level parameter cv qualifiers do not create distinct signatures`() {
+        val items = CppTraceParser.parse(
+            """
+            void scalar(const int value);
+            void scalar(int value);
+            void pointer(int* const value);
+            void pointer(int* value);
+            void pointee(const int* value);
+            void reference(const int& value);
+            """.trimIndent()
+        ).items
+
+        assertEquals(listOf("scalar(int)"), items.filter { it.name == "scalar" }
+            .map { it.declarationKey }.distinct())
+        assertEquals(listOf("pointer(int*)"), items.filter { it.name == "pointer" }
+            .map { it.declarationKey }.distinct())
+        assertEquals("pointee(const int*)", items.single { it.name == "pointee" }.declarationKey)
+        assertEquals("reference(const int&)", items.single { it.name == "reference" }.declarationKey)
+    }
+
+    @Test
+    fun `namespace const linkage is internal unless explicitly external or inline`() {
+        val result = CppTraceParser.parse(
+            """
+            const int local_const = 1;
+            constexpr int local_constant_expression = 2;
+            extern const int external_const;
+            inline const int inline_const = 3;
+            const volatile int volatile_const = 4;
+            namespace {
+                int unnamed = 5;
+            }
+            """.trimIndent()
+        )
+
+        listOf("local_const", "local_constant_expression", "unnamed").forEach { name ->
+            val item = result.items.single { it.name == name }
+            assertTrue(item.isInternalLinkage, name)
+            assertTrue(item.isFileLocal, name)
+            assertFalse(item.isPublic, name)
+        }
+        listOf("external_const", "inline_const", "volatile_const").forEach { name ->
+            val item = result.items.single { it.name == name }
+            assertFalse(item.isInternalLinkage, name)
+            assertFalse(item.isFileLocal, name)
+            assertTrue(item.isPublic, name)
+        }
+    }
+
+    @Test
+    fun `C mode leaves ordinary top level const externally linked`() {
+        val cItem = CppTraceParser.parse(
+            "const int c_constant = 1;",
+            CppTraceParser.LanguageMode.C
+        ).items.single()
+        val cppItem = CppTraceParser.parse("const int cpp_constant = 1;").items.single()
+
+        assertFalse(cItem.isInternalLinkage)
+        assertFalse(cItem.isFileLocal)
+        assertTrue(cItem.isPublic)
+        assertTrue(cppItem.isInternalLinkage)
+        assertTrue(cppItem.isFileLocal)
+    }
+
+    @Test
+    fun `later pointer qualifiers do not change earlier declarators`() {
+        val items = CppTraceParser.parse(
+            """
+            int external_value, *const external_pointer = nullptr;
+            const int first_constant = 1, second_constant = 2;
+            """.trimIndent()
+        ).items
+
+        listOf("external_value", "external_pointer").forEach { name ->
+            val item = items.single { it.name == name }
+            assertEquals(CppTraceParser.ItemKind.VARIABLE, item.kind, name)
+            assertFalse(item.isInternalLinkage, name)
+            assertTrue(item.isPublic, name)
+        }
+        listOf("first_constant", "second_constant").forEach { name ->
+            val item = items.single { it.name == name }
+            assertEquals(CppTraceParser.ItemKind.CONSTANT, item.kind, name)
+            assertTrue(item.isInternalLinkage, name)
+            assertFalse(item.isPublic, name)
+        }
+    }
+
+    @Test
+    fun `shared specifiers ignore template const and skip function like attributes`() {
+        val items = CppTraceParser.parse(
+            """
+            std::span<const int> bytes;
+            alignas(16) const int aligned = 1;
+            """.trimIndent()
+        ).items
+
+        val bytes = items.single { it.name == "bytes" }
+        assertEquals(CppTraceParser.ItemKind.VARIABLE, bytes.kind)
+        assertFalse(bytes.isInternalLinkage)
+        val aligned = items.single { it.name == "aligned" }
+        assertEquals(CppTraceParser.ItemKind.CONSTANT, aligned.kind)
+        assertTrue(aligned.isInternalLinkage)
+    }
+
+    @Test
+    fun `later const definition inherits same file extern linkage`() {
+        val items = CppTraceParser.parse(
+            "extern const int shared;\nconst int shared = 1;"
+        ).items.filter { it.name == "shared" }
+
+        assertEquals(2, items.size)
+        assertTrue(items.all { !it.isFileLocal })
+        assertTrue(items.all { it.isPublic })
+        assertTrue(items.all { it.hasExplicitExtern })
+    }
+
+    @Test
+    fun `braced namespace variable initializers do not expose their body declarations`() {
+        val result = CppTraceParser.parse(
+            """
+            auto callback = []() {
+                int lambda_local = 0;
+                return lambda_local;
+            };
+            Widget object {
+                call_inside_initializer()
+            };
+            int after = 1;
+            void function() {
+                int function_local = 0;
+            }
+            """.trimIndent()
+        )
+
+        assertEquals(
+            listOf("callback", "object", "after", "function"),
+            result.items.map { it.name }
+        )
+        assertTrue(result.items.single { it.name == "function" }.hasBody)
+    }
 }
 
 class CppTraceNamingTest {

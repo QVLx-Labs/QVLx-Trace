@@ -87,7 +87,13 @@ class RequirementsToolWindowContent(private val project: Project) : Disposable {
     private val exportButton = JButton("Export CSV")
     private val exportJsonButton = JButton("Export JSON")
     private val baselineButton = JButton("Capture baseline")
-    private val ciEvidencePanel = CiEvidencePanel(project) { exportReport(json = true) }
+    private val ciEvidencePanel = CiEvidencePanel(
+        project,
+        exportProjectEvidence = { exportReport(json = true) },
+        findProjectEntries = { stableId ->
+            entries.filter { entryId(it) == stableId }
+        }
+    )
 
     private data class EntryNavigationRequest(
         val elementName: String,

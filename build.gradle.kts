@@ -57,10 +57,10 @@ intellijPlatform {
         }
 
         changeNotes = """
-            QVLx Trace 0.1.0 is the first official release for IntelliJ IDEA, RustRover,
-            and CLion. It adds CLion Nova C/C++ tracing alongside Java and Rust, with
-            source navigation, inspections, gutter coverage, quick fixes, and review
-            evidence. Language modules remain optional across supported IDEs.
+            QVLx Trace 0.1.1 fixes Java and Rust source/export navigation regressions
+            and tightens C/C++ declaration identity, linkage, and initializer parsing.
+            Java, Rust, and C/C++ support remain optional across IntelliJ IDEA,
+            RustRover, and CLion.
         """.trimIndent()
     }
 
